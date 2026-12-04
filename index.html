@@ -326,7 +326,8 @@ body[data-theme="night"] .calhd button{background:rgba(255,255,255,.07)}
 .calwd span{text-align:center;font-size:9.5px;color:rgba(var(--ink),.35);letter-spacing:.1em}
 .calgd{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .cd{position:relative;height:34px;border:none;border-radius:10px;background:transparent;
-  color:var(--ink);font-size:12.5px;cursor:pointer}
+  color:var(--ink);font-size:12.5px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0}
 .cd.blank{cursor:default}
 .cd.today{border:1.5px dashed rgba(215,140,160,.6)}
 .cd.has{font-weight:700}
@@ -336,6 +337,7 @@ body[data-theme="night"] .calhd button{background:rgba(255,255,255,.07)}
 .cd.sel i{background:#fff}
 .cd:active{transform:scale(.9)}
 #calBtn{flex:0 0 40px;margin-right:6px;font-size:15px}
+#rfsBtn{flex:0 0 40px;margin-right:6px;font-size:15px}
 
 .td{display:flex;align-items:flex-start;gap:11px;padding:12px 13px;margin-top:10px;
   border-radius:16px;background:var(--panel);border:1px solid var(--line2);cursor:pointer;
@@ -938,13 +940,24 @@ function renderChain() {
   bindChain(pane, all);
 }
 
+function showErr(msg) {
+  try {
+    const old = document.getElementById("errbar");
+    if (old) old.remove();
+    const d = document.createElement("div");
+    d.id = "errbar";
+    d.style.cssText = "position:fixed;left:8px;right:8px;bottom:92px;z-index:9999;background:#c0392b;color:#fff;padding:10px 12px;border-radius:12px;font-size:12px;line-height:1.5;white-space:pre-wrap;box-shadow:0 6px 20px rgba(0,0,0,.3)";
+    d.textContent = "模块出错: " + msg;
+    document.body.appendChild(d);
+  } catch (e) {}
+}
+
 function renderAll() {
-  renderTimeline();
-  renderChain();
-  renderDays();
-  renderQ();
-  renderList();
-  syncFAB();
+  const fns = [renderTimeline, renderChain, renderDays, renderQ, renderList];
+  for (const f of fns) {
+    try { f(); } catch (e) { showErr((f.name || "render") + ": " + (e && e.message)); }
+  }
+  try { syncFAB(); } catch (e) {}
 }
 
 function applyTheme() {
@@ -1116,6 +1129,7 @@ function bindPhotoOf(m) {
 function barHTML(total) {
   return '<div class="tbar">' +
     '<button class="tb' + (state.calOpen ? " on" : "") + '" id="calBtn" title="日历索引">📅</button>' +
+    '<button class="tb" id="rfsBtn" title="立刻同步刷新">⟳</button>' +
     '<input class="q" id="qSearch" placeholder="搜索 ' + total + ' 条记录…" value="' + esc(state.q || "") + '">' +
     "</div>" + (state.calOpen ? calHTML(total) : "");
 }
@@ -1172,6 +1186,12 @@ function bindBar() {
         e.stopPropagation();
         const inp = wrap.querySelector('[data-cin="' + add.dataset.cadd + '"]');
         if (inp && inp.value.trim()) addComment(add.dataset.cadd, inp.value.trim());
+        return;
+      }
+      const rf = e.target.closest ? e.target.closest("#rfsBtn") : null;
+      if (rf) {
+        toast("刷新中…");
+        if (window.Sync && Sync.now) Sync.now(false); else renderAll();
         return;
       }
       const cb = e.target.closest ? e.target.closest("#calBtn") : null;
@@ -1756,7 +1776,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V49 · 日历</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V50 · 稳</p>';
 
   pane.innerHTML = html;
 
@@ -1786,7 +1806,7 @@ function renderDays() {
     hero.addEventListener("click", (e) => {
       Fx.ripple(e.currentTarget, e);
       const st = state.settings;
-      if (!st.start) { toast("先去 ⚙ 设置在一起的日子"); return; }
+      if (!st.start) { toast("先设在一起的日子"); openSettings(); return; }
       const ms = Date.now() - new Date(st.start + "T00:00:00").getTime();
       const d = Math.floor(ms / 86400000) + 1;
       toast("已经 " + d + " 天 · " + Math.floor(ms / 3600000) + " 小时");
