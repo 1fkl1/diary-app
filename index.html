@@ -814,6 +814,20 @@ async function compress(file) {
   return await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.82));
 }
 
+/* GitHub 接口单文件超过 1MB 就读不回来，所以上传前再压一道 */
+async function shrink(blob, maxSide, q) {
+  let bmp = null;
+  try { bmp = await createImageBitmap(blob); } catch (e) { bmp = null; }
+  if (!bmp) return blob;
+  const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * scale));
+  const h = Math.max(1, Math.round(bmp.height * scale));
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  cv.getContext("2d").drawImage(bmp, 0, 0, w, h);
+  return await new Promise((res) => cv.toBlob(res, "image/jpeg", q));
+}
+
 async function saveEntry() {
   const btn = $("#saveBtn");
   btn.disabled = true;
@@ -853,6 +867,7 @@ async function saveEntry() {
     closeSheet();
     toast("已保存");
     renderAll();
+    if (window.Sync && Sync.ready()) Sync.pushSoon();
   } catch (e) {
     toast("保存失败：" + (e && e.message ? e.message : "未知"));
     btn.disabled = false;
@@ -1024,6 +1039,7 @@ $("#main").addEventListener("click", (e) => {
   if (state.persist) Store.putMem(m).catch(() => {});
   renderAll();
   toast("已删除");
+  if (window.Sync && Sync.ready()) Sync.pushSoon();
 });
 
 document.addEventListener("keydown", (e) => {
@@ -1133,8 +1149,11 @@ const Sync = (function () {
   }
 
   async function uploadPhoto(m) {
-    const blob = await Store.getPhoto(m.photoId).catch(() => null);
+    let blob = await Store.getPhoto(m.photoId).catch(() => null);
     if (!blob) return;
+    if (blob.size > 900 * 1024) {
+      try { blob = await shrink(blob, 1200, 0.7); } catch (e) {}
+    }
     const path = "photos/" + m.id + ".jpg";
     const old = await ghGet(path).catch(() => null);
     const b64 = await blobToB64(blob);
@@ -1145,6 +1164,7 @@ const Sync = (function () {
   async function downloadPhoto(m) {
     const f = await ghGet(m.photoPath);
     if (!f) return;
+    if (!f.content) { lastErr = "照片太大读不回来（超过 1MB）"; return; }
     const bin = atob(String(f.content).replace(/\s/g, ""));
     const arr = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
@@ -1225,8 +1245,27 @@ const Sync = (function () {
     };
   }
 
+  /* 归一化后再比较，避免字段顺序不同导致每次都误判为“有变化” */
+  function kvNorm(o) {
+    o = o || {};
+    const out = {
+      settings: o.settings || { t: 0, v: {} },
+      answers: (o.answers || []).slice(),
+      todos: (o.todos || []).slice()
+    };
+    out.answers.sort((a, b) => String(a.d).localeCompare(String(b.d)));
+    out.todos.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const sv = {};
+    Object.keys(out.settings.v || {}).sort().forEach((k) => { sv[k] = out.settings.v[k]; });
+    out.settings = { t: out.settings.t || 0, v: sv };
+    return out;
+  }
+
   async function pushKV() {
-    await mutateJSON("data/state.json", () => kvLocal());
+    const local = kvNorm(kvLocal());
+    const { data } = await readJSON("data/state.json");
+    if (data && JSON.stringify(kvNorm(data)) === JSON.stringify(local)) return;
+    await mutateJSON("data/state.json", () => local);
   }
 
   async function pullKV() {
