@@ -312,6 +312,26 @@ body[data-theme="night"] .cutefield input[type="date"]{background:rgba(255,255,2
   box-shadow:0 3px 10px rgba(232,106,146,.35);cursor:pointer}
 .cutesave:active{transform:scale(.95)}
 
+.yh-sub{font-size:11px;color:rgba(var(--ink),.42);letter-spacing:.14em;margin:2px 0 10px;
+  font-family:"Comic Sans MS","Chalkboard SE","Yuanti SC","YouYuan","幼圆",cursive,sans-serif}
+.yh{margin-top:12px}
+.yh-q{font-size:15px;font-weight:700;line-height:1.75;color:var(--ink)}
+.yh-who{font-size:10.5px;color:rgba(var(--ink),.38);margin:4px 0 9px;letter-spacing:.08em}
+.yh-a{background:rgba(var(--ink),.05);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.75}
+.yh-a b{color:var(--gold);font-size:12px;margin-right:4px}
+.yh-wait{font-size:11px;color:rgba(var(--ink),.35);margin-top:9px;letter-spacing:.12em}
+.yh-rates{display:flex;gap:8px;margin-top:11px}
+.yh-rates button{flex:1;padding:9px 0;border-radius:12px;border:1px solid var(--line2);
+  background:rgba(var(--ink),.03);font-size:12px;cursor:pointer;
+  font-family:"Comic Sans MS","Chalkboard SE","Yuanti SC","YouYuan","幼圆",cursive,sans-serif}
+.yh-rates button:active{transform:scale(.95)}
+.yh-stamp{display:inline-block;margin-top:11px;padding:5px 15px;border-radius:999px;
+  font-size:12px;font-weight:700;transform:rotate(-2deg);
+  font-family:"Comic Sans MS","Chalkboard SE","Yuanti SC","YouYuan","幼圆",cursive,sans-serif}
+.yh-stamp.r1{background:rgba(120,140,190,.16);color:#5a6f9e;border:1px dashed rgba(90,111,158,.55)}
+.yh-stamp.r2{background:rgba(240,164,90,.15);color:#b07030;border:1px dashed rgba(176,112,48,.55)}
+.yh-stamp.r3{background:rgba(232,106,146,.15);color:#c95478;border:1px dashed rgba(201,84,120,.55)}
+
 .sws{display:flex;gap:9px;margin-top:6px;flex-wrap:wrap}
 .sws button{width:27px;height:27px;border-radius:50%;border:2px solid rgba(255,255,255,.7);
   box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer}
@@ -606,7 +626,7 @@ nav.tabs button.on{color:var(--gold)}
 <nav class="tabs">
   <button data-tab="timeline" class="on"><span class="i">▤</span>时间线</button>
   <button data-tab="days"><span class="i">◷</span>日子</button>
-  <button data-tab="q"><span class="i">?</span>每日一问</button>
+  <button data-tab="q"><span class="i">☾</span>夜话</button>
   <button data-tab="chain"><span class="i">✦</span>星链</button>
   <button data-tab="list"><span class="i">✓</span>清单</button>
 </nav>
@@ -853,6 +873,7 @@ async function boot() {
       if (s) state.settings = Object.assign(state.settings, s);
       state.answers = (await Store.getKV("answers")) || {};
       state.todos = (await Store.getKV("todos")) || [];
+      state.qa = (await Store.getKV("qa")) || [];
       state.ansT = (await Store.getKV("ansT")) || {};
       state.setT = (await Store.getKV("setT")) || 0;
     } catch (e) {
@@ -899,6 +920,7 @@ function saveMeta() {
     Store.putKV("settings", state.settings).catch(() => {});
     Store.putKV("answers", state.answers).catch(() => {});
     Store.putKV("todos", state.todos).catch(() => {});
+    Store.putKV("qa", state.qa || []).catch(() => {});
     Store.putKV("ansT", state.ansT).catch(() => {});
     Store.putKV("setT", state.setT).catch(() => {});
   }
@@ -1632,7 +1654,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V45 · 甜</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V46 · 夜话</p>';
 
   pane.innerHTML = html;
 
@@ -1723,103 +1745,84 @@ function tickCD() {
    ========================================================= */
 function renderQ() {
   const pane = $("#pane-q");
-  const key = todayKey();
-  const q = QUESTIONS[dayIndex() % QUESTIONS.length];
-  const saved = state.answers[key] || "";
+  const me = state.settings.me || "我";
+  const you = state.settings.you || "宝宝";
+  const who = (by) => (!by || by === DEV ? me : you);
+  const RATE = { 1: "❄ 未融", 2: "🌗 半融", 3: "🌸 春冰解" };
+  if (!state.qa) state.qa = [];
+  const list = state.qa.slice().sort((a, b) => b.ts - a.ts);
 
-  let html = '<div class="qcard">' +
-    '<div class="k">Q U E S T I O N &nbsp; O F &nbsp; T H E &nbsp; D A Y</div>' +
-    '<div class="q">' + esc(q) + "</div>" +
-    '<textarea id="qIn" placeholder="写点什么…">' + esc(saved) + "</textarea>" +
-    '<div class="foot"><span>' + fmtDay(Date.now()) + "</span>" +
-    '<button class="save" id="qSave">保存</button></div></div>';
+  let html = '<div class="qcard yh-head">' +
+    '<div class="k">夜 话</div>' +
+    '<div class="yh-sub">把心里的结轻轻放这里 · 冰会化，话会说开</div>' +
+    '<textarea id="qaIn" placeholder="有什么想问对方的…（吵架也好，想念也好）"></textarea>' +
+    '<div class="foot"><span>' + fmtDay(Date.now()) + '</span><button class="save" id="qaAsk">抛问</button></div></div>';
 
-  const past = Object.keys(state.answers).sort().reverse().filter((k) => k !== key);
+  list.forEach((it) => {
+    const mine = !it.qby || it.qby === DEV;
+    html += '<div class="qcard yh">' +
+      '<div class="yh-q">❝ ' + esc(it.q) + ' ❞</div>' +
+      '<div class="yh-who">' + esc(who(it.qby)) + " · " + fmtDay(it.ts) + " " + fmtTime(it.ts) + "</div>";
+    if (it.a) {
+      html += '<div class="yh-a"><b>' + esc(who(it.aby)) + " 回：</b>" + esc(it.a) + "</div>";
+      if (it.rate) html += '<div class="yh-stamp r' + it.rate + '">' + RATE[it.rate] + "</div>";
+      else if (mine) html += '<div class="yh-rates">' +
+        [1, 2, 3].map((r) => '<button data-rate="' + it.id + '" data-r="' + r + '">' + RATE[r] + "</button>").join("") +
+        "</div>";
+      else html += '<div class="yh-wait">等对方评这一答…</div>';
+    } else if (!mine) {
+      html += '<textarea id="ans-' + it.id + '" placeholder="回话…（好好说）"></textarea>' +
+        '<div class="foot"><span></span><button class="save" data-ans="' + it.id + '">回话</button></div>';
+    } else {
+      html += '<div class="yh-wait">等对方回话…</div>';
+    }
+    html += "</div>";
+  });
+
+  const past = Object.keys(state.answers).sort().reverse();
   if (past.length) {
-    html += '<div class="daylabel">以 前 的 答 案</div>';
-    past.forEach((k) => {
-      const idx = Math.floor(new Date(k + "T00:00:00").getTime() / 86400000) % QUESTIONS.length;
-      html += '<div class="ans"><div class="d">' + k.replace(/-/g, ".") + "</div>" +
-        '<div class="q">' + esc(QUESTIONS[idx]) + "</div>" +
-        '<div class="a">' + esc(state.answers[k]) + "</div></div>";
+    html += '<div class="daylabel">旧 · 每 日 一 问</div>';
+    past.slice(0, 10).forEach((k) => {
+      html += '<div class="ans"><div class="d">' + k.replace(/-/g, ".") + '</div><div class="a">' + esc(state.answers[k]) + "</div></div>";
     });
   }
   pane.innerHTML = html;
 
-  $("#qSave").onclick = async () => {
-    const v = $("#qIn").value.trim();
-    if (!v) { toast("还没写"); return; }
-    state.answers[key] = v;
-    state.ansT[key] = Date.now();
+  $("#qaAsk").onclick = () => {
+    const v = $("#qaIn").value.trim();
+    if (!v) { toast("先写一句"); return; }
+    state.qa.push({ id: "q" + Date.now(), q: v, qby: DEV, ts: Date.now(), a: "", aby: "", ats: 0, rate: 0, ut: Date.now() });
     saveMeta();
-    toast("记下了");
     renderQ();
-    renderDays();
+    toast("抛出去了");
   };
-}
-
-/* =========================================================
-   7. 清单
-   ========================================================= */
-function renderList() {
-  const pane = $("#pane-list");
-  const live = state.todos.filter((t) => !t.del);
-  const done = live.filter((t) => t.done).length;
-  const pct = live.length ? Math.round(done / live.length * 100) : 0;
-
-  let html = '<div class="addbar"><input id="todoIn" type="text" placeholder="想一起做的一件事…" maxlength="60">' +
-    '<button id="todoAdd">加</button></div>';
-
-  if (live.length) {
-    html += '<div class="prog"><span>' + done + " / " + live.length + " 件</span>" +
-      '<div class="bar"><i style="width:' + pct + '%"></i></div></div>';
-  }
-
-  if (!live.length) {
-    html += '<div class="empty"><b>清单还是空的</b>去看一次海 · 一起做顿饭 · 坐一次摩天轮</div>';
-  } else {
-    live.forEach((t) => {
-      html += '<div class="todo' + (t.done ? " done" : "") + '" data-tid="' + t.id + '">' +
-        '<div class="box">' + (t.done ? "✓" : "") + "</div>" +
-        '<div class="tx">' + esc(t.text) + "</div>" +
-        '<button class="del" data-delt="' + t.id + '">×</button></div>';
-    });
-  }
-  pane.innerHTML = html;
-
-  $("#todoAdd").onclick = addTodo;
-  $("#todoIn").onkeydown = (e) => { if (e.key === "Enter") addTodo(); };
-
-  function addTodo() {
-    const el = $("#todoIn");
-    const v = el.value.trim();
-    if (!v) return;
-    state.todos.unshift({ id: "t" + Date.now(), text: v, done: false, t: Date.now() });
-    saveMeta();
-    renderList();
-  }
-
-  pane.querySelectorAll(".todo").forEach((node) => {
-    node.querySelector(".box").onclick = () => {
-      const t = state.todos.find((x) => x.id === node.dataset.tid);
-      if (!t) return;
-      t.done = !t.done;
-      t.t = Date.now();
-      saveMeta();
-      renderList();
-      renderDays();
-    };
-  });
-  pane.querySelectorAll("[data-delt]").forEach((b) => {
+  pane.querySelectorAll("[data-ans]").forEach((b) => {
     b.onclick = () => {
-      const t = state.todos.find((x) => x.id === b.dataset.delt);
-      if (t) { t.del = 1; t.t = Date.now(); }
+      const id = b.dataset.ans;
+      const ta = $("#ans-" + id);
+      const v = ta ? ta.value.trim() : "";
+      if (!v) { toast("写点回话"); return; }
+      const it = state.qa.find((x) => x.id === id);
+      if (!it) return;
+      it.a = v; it.aby = DEV; it.ats = Date.now(); it.ut = Date.now();
       saveMeta();
-      renderList();
-      renderDays();
+      renderQ();
+      toast("回过去了");
+    };
+  });
+  pane.querySelectorAll("[data-rate]").forEach((b) => {
+    b.onclick = () => {
+      const it = state.qa.find((x) => x.id === b.dataset.rate);
+      if (!it) return;
+      it.rate = +b.dataset.r;
+      it.ut = Date.now();
+      saveMeta();
+      renderQ();
+      toast(it.rate === 3 ? "春冰解 · 真好" : it.rate === 2 ? "半融 · 再聊聊" : "未融 · 抱抱");
     };
   });
 }
+
 
 /* =========================================================
    8. 面板
@@ -2453,7 +2456,8 @@ const Sync = (function () {
     return {
       settings: { t: state.setT || 0, v: state.settings },
       answers: Object.keys(state.answers).map((d) => ({ d: d, v: state.answers[d], t: state.ansT[d] || 0 })),
-      todos: state.todos
+      todos: state.todos,
+      qa: state.qa || []
     };
   }
 
@@ -2467,6 +2471,8 @@ const Sync = (function () {
     };
     out.answers.sort((a, b) => String(a.d).localeCompare(String(b.d)));
     out.todos.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    out.qa = (o.qa || []).slice();
+    out.qa.sort((a, b) => String(a.id).localeCompare(String(b.id)));
     const sv = {};
     Object.keys(out.settings.v || {}).sort().forEach((k) => { sv[k] = out.settings.v[k]; });
     out.settings = { t: out.settings.t || 0, v: sv };
@@ -2497,11 +2503,18 @@ const Sync = (function () {
       if (!lt) { state.todos.push(rt); changed = true; }
       else if ((rt.t || 0) > (lt.t || 0)) { Object.assign(lt, rt); changed = true; }
     });
+    if (!state.qa) state.qa = [];
+    (data.qa || []).forEach((rt) => {
+      const lt = state.qa.find((x) => x.id === rt.id);
+      if (!lt) { state.qa.push(rt); changed = true; }
+      else if ((rt.ut || 0) > (lt.ut || 0)) { Object.assign(lt, rt); changed = true; }
+    });
     if (changed) {
       if (state.persist) {
         Store.putKV("settings", state.settings).catch(() => {});
         Store.putKV("answers", state.answers).catch(() => {});
         Store.putKV("todos", state.todos).catch(() => {});
+        Store.putKV("qa", state.qa || []).catch(() => {});
         Store.putKV("ansT", state.ansT).catch(() => {});
         Store.putKV("setT", state.setT).catch(() => {});
       }
