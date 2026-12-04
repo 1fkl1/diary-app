@@ -312,6 +312,31 @@ body[data-theme="night"] .cutefield input[type="date"]{background:rgba(255,255,2
   box-shadow:0 3px 10px rgba(232,106,146,.35);cursor:pointer}
 .cutesave:active{transform:scale(.95)}
 
+.calwrap{margin:10px 2px 2px;padding:12px 12px 14px;border-radius:18px;
+  background:linear-gradient(135deg,rgba(240,142,176,.12),rgba(217,154,53,.09));
+  border:1.5px dashed rgba(215,140,160,.42)}
+.calhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhd b{font-size:13px;letter-spacing:.1em;color:#c76a8c;font-weight:700;
+  font-family:"Comic Sans MS","Chalkboard SE","Yuanti SC","YouYuan","幼圆",cursive,sans-serif}
+body[data-theme="night"] .calhd b{color:#f0a8c0}
+.calhd button{width:30px;height:30px;border-radius:10px;border:1px solid var(--line2);
+  background:rgba(255,255,255,.5);color:var(--ink);font-size:15px;cursor:pointer}
+body[data-theme="night"] .calhd button{background:rgba(255,255,255,.07)}
+.calwd{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px}
+.calwd span{text-align:center;font-size:9.5px;color:rgba(var(--ink),.35);letter-spacing:.1em}
+.calgd{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cd{position:relative;height:34px;border:none;border-radius:10px;background:transparent;
+  color:var(--ink);font-size:12.5px;cursor:pointer}
+.cd.blank{cursor:default}
+.cd.today{border:1.5px dashed rgba(215,140,160,.6)}
+.cd.has{font-weight:700}
+.cd.has i{position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;
+  border-radius:50%;background:var(--gold)}
+.cd.sel{background:linear-gradient(135deg,#f78fb0,#e86a92);color:#fff;font-weight:700}
+.cd.sel i{background:#fff}
+.cd:active{transform:scale(.9)}
+#calBtn{flex:0 0 40px;margin-right:6px;font-size:15px}
+
 .td{display:flex;align-items:flex-start;gap:11px;padding:12px 13px;margin-top:10px;
   border-radius:16px;background:var(--panel);border:1px solid var(--line2);cursor:pointer;
   transition:transform .12s ease}
@@ -969,7 +994,7 @@ function renderTimeline() {
   list.forEach((m) => {
     const dk = new Date(m.ts).toDateString();
     if (dk !== lastDay) {
-      html += '<div class="daylabel">' + fmtDay(m.ts) + "</div>";
+      html += '<div class="daylabel" data-day="' + dayKeyOf2(m.ts) + '">' + fmtDay(m.ts) + "</div>";
       lastDay = dk;
     }
     html += cardHTML(m);
@@ -1090,8 +1115,41 @@ function bindPhotoOf(m) {
 /* ---------- 时间线工具条 ---------- */
 function barHTML(total) {
   return '<div class="tbar">' +
+    '<button class="tb' + (state.calOpen ? " on" : "") + '" id="calBtn" title="日历索引">📅</button>' +
     '<input class="q" id="qSearch" placeholder="搜索 ' + total + ' 条记录…" value="' + esc(state.q || "") + '">' +
-    "</div>";
+    "</div>" + (state.calOpen ? calHTML(total) : "");
+}
+
+function dayKeyOf2(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+}
+
+function calHTML() {
+  const now = new Date();
+  const y = state.calY || now.getFullYear();
+  const mo = state.calM == null ? now.getMonth() : state.calM;
+  const days = {};
+  state.mem.forEach((m) => {
+    if (m.deleted) return;
+    const d = new Date(m.ts);
+    const k = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+    days[k] = (days[k] || 0) + 1;
+  });
+  const startW = new Date(y, mo, 1).getDay();
+  const n = new Date(y, mo + 1, 0).getDate();
+  const todayK = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate();
+  let cells = "";
+  for (let i = 0; i < startW; i++) cells += '<span class="cd blank"></span>';
+  for (let d = 1; d <= n; d++) {
+    const k = y + "-" + mo + "-" + d;
+    cells += '<button class="cd' + (days[k] ? " has" : "") + (k === todayK ? " today" : "") +
+      (k === state.calSel ? " sel" : "") + '" data-calday="' + k + '">' + d + (days[k] ? "<i></i>" : "") + "</button>";
+  }
+  return '<div class="calwrap"><div class="calhd">' +
+    '<button data-calprev>‹</button><b>' + y + " 年 " + (mo + 1) + " 月</b><button data-calnext>›</button></div>" +
+    '<div class="calwd">' + ["日", "一", "二", "三", "四", "五", "六"].map((w) => "<span>" + w + "</span>").join("") + "</div>" +
+    '<div class="calgd">' + cells + "</div></div>";
 }
 
 function bindBar() {
@@ -1114,6 +1172,35 @@ function bindBar() {
         e.stopPropagation();
         const inp = wrap.querySelector('[data-cin="' + add.dataset.cadd + '"]');
         if (inp && inp.value.trim()) addComment(add.dataset.cadd, inp.value.trim());
+        return;
+      }
+      const cb = e.target.closest ? e.target.closest("#calBtn") : null;
+      if (cb) {
+        state.calOpen = !state.calOpen;
+        renderTimeline();
+        return;
+      }
+      const cp = e.target.closest ? e.target.closest("[data-calprev]") : null;
+      const cn = e.target.closest ? e.target.closest("[data-calnext]") : null;
+      if (cp || cn) {
+        let mo = state.calM == null ? new Date().getMonth() : state.calM;
+        let y = state.calY || new Date().getFullYear();
+        mo += cp ? -1 : 1;
+        if (mo < 0) { mo = 11; y--; }
+        if (mo > 11) { mo = 0; y++; }
+        state.calM = mo; state.calY = y;
+        renderTimeline();
+        return;
+      }
+      const cd = e.target.closest ? e.target.closest("[data-calday]") : null;
+      if (cd) {
+        state.calSel = cd.dataset.calday;
+        renderTimeline();
+        setTimeout(() => {
+          const el = document.querySelector('.daylabel[data-day="' + state.calSel + '"]');
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          else toast("这天没有记录");
+        }, 80);
         return;
       }
       const go = e.target.closest ? e.target.closest("[data-goto]") : null;
@@ -1669,7 +1756,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V48 · 清单</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V49 · 日历</p>';
 
   pane.innerHTML = html;
 
@@ -2564,11 +2651,66 @@ const Sync = (function () {
     return out;
   }
 
-  async function pushKV() {
-    const local = kvNorm(kvLocal());
-    const { data } = await readJSON("data/state.json");
-    if (data && JSON.stringify(kvNorm(data)) === JSON.stringify(local)) return;
-    await mutateJSON("data/state.json", () => local);
+  /* 两边逐字段比时间戳合并，谁新听谁的，绝不整份覆盖 */
+  function mergeState(a, b) {
+    a = a || {}; b = b || {};
+    const st = (b.settings && (b.settings.t || 0) >= ((a.settings && a.settings.t) || 0))
+      ? b.settings : (a.settings || { t: 0, v: {} });
+    const am = {};
+    (a.answers || []).forEach((x) => { am[x.d] = x; });
+    (b.answers || []).forEach((x) => { if (!am[x.d] || (x.t || 0) > (am[x.d].t || 0)) am[x.d] = x; });
+    const tm = {};
+    (a.todos || []).forEach((x) => { tm[x.id] = x; });
+    (b.todos || []).forEach((x) => {
+      if (!tm[x.id] || (x.ut || x.t || 0) > (tm[x.id].ut || tm[x.id].t || 0)) tm[x.id] = x;
+    });
+    const qm = {};
+    (a.qa || []).forEach((x) => { qm[x.id] = x; });
+    (b.qa || []).forEach((x) => { if (!qm[x.id] || (x.ut || 0) > (qm[x.id].ut || 0)) qm[x.id] = x; });
+    return {
+      settings: st,
+      answers: Object.keys(am).map((k) => am[k]),
+      todos: Object.keys(tm).map((k) => tm[k]),
+      qa: Object.keys(qm).map((k) => qm[k]),
+    };
+  }
+
+  function applyState(m) {
+    state.settings = Object.assign({}, state.settings, (m.settings && m.settings.v) || {});
+    state.setT = (m.settings && m.settings.t) || 0;
+    state.answers = {};
+    state.ansT = {};
+    (m.answers || []).forEach((x) => { state.answers[x.d] = x.v; state.ansT[x.d] = x.t || 0; });
+    state.todos = m.todos || [];
+    state.qa = m.qa || [];
+    if (state.persist) {
+      Store.putKV("settings", state.settings).catch(() => {});
+      Store.putKV("answers", state.answers).catch(() => {});
+      Store.putKV("todos", state.todos).catch(() => {});
+      Store.putKV("qa", state.qa).catch(() => {});
+      Store.putKV("ansT", state.ansT).catch(() => {});
+      Store.putKV("setT", state.setT).catch(() => {});
+    }
+  }
+
+  async function syncKV() {
+    for (let i = 0; i < 4; i++) {
+      const r = await readJSON("data/state.json");
+      if (!r.missing && r.data === null) throw new Error("PARSE_FAIL");
+      const remote = r.data || {};
+      const merged = mergeState(remote, kvLocal());
+      const changed = JSON.stringify(merged) !== JSON.stringify(kvLocal());
+      applyState(merged);
+      if (JSON.stringify(merged) === JSON.stringify(remote)) return changed;
+      try {
+        await ghPut("data/state.json", b64enc(JSON.stringify(merged)), r.sha, "state.json 合并");
+        return;
+      } catch (e) {
+        if (e.message === "CONFLICT") { await new Promise((rr) => setTimeout(rr, 300 * (i + 1))); continue; }
+        throw e;
+      }
+    }
+    throw new Error("写入冲突，稍后再试");
   }
 
   async function pullKV() {
@@ -2614,8 +2756,7 @@ const Sync = (function () {
     try {
       await push();
       await pull();
-      await pushKV();
-      await pullKV();
+      if (await syncKV()) renderAll();
       lastSync = Date.now();
       failCount = 0;
       if (!silent) {
