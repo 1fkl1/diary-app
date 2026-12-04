@@ -280,16 +280,25 @@ main::-webkit-scrollbar{display:none}
   transform:translate(-50%,-50%);
   animation:tw3 var(--twd,4s) ease-in-out infinite;animation-delay:var(--twdel,0s)}
 @keyframes tw3{0%,100%{opacity:.35}50%{opacity:1}}
-.cs3.l0 b{width:3px;height:3px;background:hsl(var(--hue,38) 70% 80%)}
-.cs3.l1 b{width:5px;height:5px;
-  box-shadow:0 0 8px 2px hsl(var(--hue,38) 90% 66% / .45)}
-.cs3.l2 b{width:7px;height:7px;
-  box-shadow:0 0 12px 3px hsl(var(--hue,38) 94% 68% / .6),0 0 30px 10px hsl(var(--hue,38) 92% 60% / .22)}
+.cs3.l0 b{width:calc(3px * var(--k,1));height:calc(3px * var(--k,1));
+  background:hsl(var(--hue,38) 72% 46%)}
+.cs3.l1 b{width:calc(5px * var(--k,1));height:calc(5px * var(--k,1));background:hsl(var(--hue,38) 75% 48%);
+  box-shadow:0 0 calc(8px * var(--k,1)) calc(2px * var(--k,1)) hsl(var(--hue,38) 80% 60% / .35)}
+.cs3.l2 b{width:calc(7px * var(--k,1));height:calc(7px * var(--k,1));background:hsl(var(--hue,38) 78% 52%);
+  box-shadow:0 0 calc(12px * var(--k,1)) calc(3px * var(--k,1)) hsl(var(--hue,38) 82% 60% / .45),
+             0 0 calc(26px * var(--k,1)) calc(9px * var(--k,1)) hsl(var(--hue,38) 80% 60% / .18)}
 .cs3.l2 i{position:absolute;left:0;top:0;width:1px;height:34px;margin:-17px 0 0 -0.5px;
-  background:linear-gradient(180deg,transparent,hsl(var(--hue,38) 94% 80% / .8),transparent);
+  background:linear-gradient(180deg,transparent,hsl(var(--hue,38) 80% 50% / .75),transparent);
   animation:tw3 var(--twd,4s) ease-in-out infinite;animation-delay:var(--twdel,0s)}
 .cs3.l2 i.h{width:34px;height:1px;margin:-0.5px 0 0 -17px;
-  background:linear-gradient(90deg,transparent,hsl(var(--hue,38) 94% 80% / .8),transparent)}
+  background:linear-gradient(90deg,transparent,hsl(var(--hue,38) 80% 50% / .75),transparent)}
+body[data-theme="night"] .cs3 b{background:#fff}
+body[data-theme="night"] .cs3.l0 b{background:hsl(var(--hue,38) 70% 80%)}
+body[data-theme="night"] .cs3.l1 b{box-shadow:0 0 calc(8px * var(--k,1)) calc(2px * var(--k,1)) hsl(var(--hue,38) 90% 66% / .45)}
+body[data-theme="night"] .cs3.l2 b{box-shadow:0 0 calc(12px * var(--k,1)) calc(3px * var(--k,1)) hsl(var(--hue,38) 94% 68% / .6),0 0 calc(30px * var(--k,1)) calc(10px * var(--k,1)) hsl(var(--hue,38) 92% 60% / .22)}
+body[data-theme="night"] .cs3.l2 i{background:linear-gradient(180deg,transparent,hsl(var(--hue,38) 94% 80% / .8),transparent)}
+body[data-theme="night"] .cs3.l2 i.h{background:linear-gradient(90deg,transparent,hsl(var(--hue,38) 94% 80% / .8),transparent)}
+
 .cs3 .nm3{position:absolute;left:10px;top:-8px;white-space:nowrap;font-size:11.5px;font-weight:600;
   color:hsl(var(--hue,38) 80% 46%);display:none;pointer-events:none}
 body[data-theme="night"] .cs3 .nm3{color:hsl(var(--hue,38) 90% 76%)}
@@ -1158,13 +1167,14 @@ function chainHTML(list) {
       }
       const lv = Math.min(2, m.star || 0);
       const hue = m.hue == null ? 38 : m.hue;
+      const bri = Math.max(0.6, Math.min(2.2, (m.bri == null ? 100 : m.bri) / 100));
       const twd = (2.6 + (idHash(m.id) % 30) / 10).toFixed(1);
       const twdel = "-" + ((idHash(m.id) % 40) / 10).toFixed(1);
       const nm = m.title
         ? '<span class="nm3">' + esc(m.title) + (m.date ? '<span class="nd3">' + m.date.replace(/-/g, ".") + "</span>" : "") + "</span>"
         : "";
       inner += '<div class="cs3 l' + lv + '" data-open="' + m.id + '" style="left:' + sx.toFixed(1) + "px;top:" + sy.toFixed(1) +
-        "px;--hue:" + hue + ";--twd:" + twd + "s;--twdel:" + twdel + 's">' +
+        "px;--hue:" + hue + ";--k:" + bri.toFixed(2) + ";--twd:" + twd + "s;--twdel:" + twdel + 's">' +
         (lv === 2 ? "<i></i><i class='h'></i>" : "") + "<b></b>" + nm + "</div>";
     });
   });
@@ -1180,12 +1190,14 @@ function bindChain(pane, list) {
   if (!sky || !space) return;
 
   let tx = 0, ty = 0, z = 1;
+  if (Chain._view) { tx = Chain._view.tx; ty = Chain._view.ty; z = Chain._view.z; }
   let drag = null, moved = 0, suppress = false;
   let pinch = null;
 
   const apply = () => {
     space.style.transform = "translate3d(" + tx + "px," + ty + "px,0) scale(" + z + ")";
     space.classList.toggle("zoomed", z >= 1.5);
+    Chain._view = { tx: tx, ty: ty, z: z };
   };
   apply();
 
@@ -1495,7 +1507,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V38 ·  DOM星</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V39 · 配平</p>';
 
   pane.innerHTML = html;
 
