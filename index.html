@@ -224,6 +224,14 @@ main::-webkit-scrollbar{display:none}
   font-size:13px;color:var(--muted);background:none}
 .starrow button.on{color:var(--gold);border-color:rgba(var(--gold-rgb),.55);background:rgba(var(--gold-rgb),.12)}
 
+/* ---------- 夜空星点 ---------- */
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;
+  transition:opacity .8s ease}
+body[data-theme="night"] #stars{opacity:1}
+.st{position:absolute;border-radius:50%;background:#fff;
+  animation:tw 4s ease-in-out infinite;will-change:opacity}
+@keyframes tw{0%,100%{opacity:.22}50%{opacity:1}}
+
 /* ---------- 背景流星 ---------- */
 #sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .mt{position:absolute;will-change:transform,opacity}
@@ -466,6 +474,7 @@ nav.tabs button.on{color:var(--gold)}
 </nav>
 
 <div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet"></div></div>
+<div id="stars"></div>
 <div id="sky"></div>
 <div class="viewer" id="viewer"><img id="viewerImg" alt=""><div class="hint">点任意处关闭</div></div>
 <div class="toast" id="toast"></div>
@@ -1012,7 +1021,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V22 · 自愈</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V23 · 星空</p>';
 
   pane.innerHTML = html;
 
@@ -2026,6 +2035,33 @@ function openSync() {
   };
   sheetWrap.classList.add("show");
 }
+
+/* ---------- 夜空星点：只在「夜」主题显示 ---------- */
+(function starfield() {
+  const host = document.getElementById("stars");
+  if (!host) return;
+  const tints = ["#ffffff", "#ffffff", "#fff3d6", "#ffd9e6", "#d6e4ff"];
+  const n = window.innerWidth < 520 ? 130 : 220;
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("i");
+    s.className = "st";
+    const size = Math.random() < 0.82 ? 1 + Math.random() * 1.2 : 2 + Math.random() * 1.4;
+    s.style.left = (Math.random() * 100).toFixed(2) + "%";
+    s.style.top = (Math.random() * 100).toFixed(2) + "%";
+    s.style.width = size.toFixed(1) + "px";
+    s.style.height = size.toFixed(1) + "px";
+    s.style.background = tints[Math.floor(Math.random() * tints.length)];
+    s.style.opacity = (0.35 + Math.random() * 0.6).toFixed(2);
+    s.style.animationDelay = (-Math.random() * 4).toFixed(2) + "s";
+    s.style.animationDuration = (2.8 + Math.random() * 3.4).toFixed(2) + "s";
+    if (size > 2.2) {
+      s.style.boxShadow = "0 0 " + (size * 3).toFixed(0) + "px rgba(255,255,255,.55)";
+    }
+    frag.appendChild(s);
+  }
+  host.appendChild(frag);
+})();
 
 /* ---------- 背景流星：随机颜色，隔几秒划一颗 ---------- */
 (function sky() {
