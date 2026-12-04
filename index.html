@@ -1021,47 +1021,49 @@ function barHTML(total) {
 function bindBar() {
   const wrap = $("#pane-timeline");
   if (!wrap) return;
-  wrap.querySelectorAll("[data-view]").forEach((b) => {
-    b.onclick = () => {
-      state.view = b.dataset.view;
-      renderTimeline();
-    };
-  });
-  /* 心情评论 */
-  wrap.querySelectorAll("[data-cadd]").forEach((b) => {
-    b.onclick = (e) => {
-      e.stopPropagation();
-      const id = b.dataset.cadd;
-      const inp = wrap.querySelector('[data-cin="' + id + '"]');
-      if (inp && inp.value.trim()) { addComment(id, inp.value.trim()); }
-    };
-  });
-  wrap.querySelectorAll("[data-cin]").forEach((inp) => {
-    inp.onkeydown = (e) => {
-      if (e.key === "Enter") {
-        const id = inp.dataset.cin;
-        if (inp.value.trim()) addComment(id, inp.value.trim());
-      }
-    };
-    inp.onclick = (e) => e.stopPropagation();
-  });
-  wrap.querySelectorAll("[data-mood]").forEach((b) => {
-    b.onclick = (e) => {
-      e.stopPropagation();
-      addComment(b.dataset.mood, b.dataset.e);
-    };
-  });
 
-  /* 卡片 → 星链跳转 */
-  wrap.querySelectorAll("[data-goto]").forEach((b) => {
-    b.onclick = (e) => {
-      e.stopPropagation();
-      const id = b.dataset.goto;
-      const btn = document.querySelector('.tabs button[data-tab="chain"]');
-      if (btn) btn.click();
-      setTimeout(() => { try { Chain.focusOn(id); } catch (ex) {} }, 260);
-    };
-  });
+  /* 事件委托：只绑一次，卡片怎么重绘都不失效 */
+  if (!wrap.dataset.bound) {
+    wrap.dataset.bound = "1";
+
+    wrap.addEventListener("click", (e) => {
+      const mood = e.target.closest ? e.target.closest("[data-mood]") : null;
+      if (mood) {
+        e.stopPropagation();
+        addComment(mood.dataset.mood, mood.dataset.e);
+        return;
+      }
+      const add = e.target.closest ? e.target.closest("[data-cadd]") : null;
+      if (add) {
+        e.stopPropagation();
+        const inp = wrap.querySelector('[data-cin="' + add.dataset.cadd + '"]');
+        if (inp && inp.value.trim()) addComment(add.dataset.cadd, inp.value.trim());
+        return;
+      }
+      const go = e.target.closest ? e.target.closest("[data-goto]") : null;
+      if (go) {
+        e.stopPropagation();
+        const id = go.dataset.goto;
+        const btn = document.querySelector('.tabs button[data-tab="chain"]');
+        if (btn) btn.click();
+        setTimeout(() => { try { Chain.focusOn(id); } catch (ex) {} }, 260);
+        return;
+      }
+    });
+
+    wrap.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      const el = e.target;
+      if (el && el.dataset && el.dataset.cin && el.value && el.value.trim()) {
+        addComment(el.dataset.cin, el.value.trim());
+      }
+    });
+
+    wrap.addEventListener("click", (e) => {
+      const inp = e.target.closest ? e.target.closest("[data-cin]") : null;
+      if (inp) e.stopPropagation();
+    }, true);
+  }
 
   const inp = $("#qSearch");
   if (inp) {
@@ -1821,7 +1823,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V36 · 闪</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V37 · 委托</p>';
 
   pane.innerHTML = html;
 
