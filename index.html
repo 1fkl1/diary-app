@@ -283,6 +283,7 @@ main::-webkit-scrollbar{display:none}
 @keyframes tw3{0%,100%{opacity:.35}50%{opacity:1}}
 .cs3 .nm3{position:absolute;left:10px;top:-8px;white-space:nowrap;font-size:11.5px;font-weight:600;
   color:#8a6a3a;display:none;pointer-events:none}
+.cs3.l1 .nm3{display:block}
 .cs3.l2 .nm3{display:block;font-size:13px}
 .space.zoomed .cs3 .nm3{display:block}
 .cs3 .nd3{display:block;font-size:9px;font-weight:400;color:rgba(120,100,90,.75);margin-top:2px}
@@ -1121,23 +1122,22 @@ function chainHTML(list) {
   });
   const H = y + 60;
 
-  /* 连线 */
-  let d = "";
-  pts.forEach((p, i) => {
-    if (i === 0) { d = "M " + p.ax.toFixed(1) + " " + p.ay; return; }
-    const b = pts[i - 1];
-    d += " C " + b.ax.toFixed(1) + " " + (b.ay + 26) + ", " + p.ax.toFixed(1) + " " + (p.ay - 26) + ", " + p.ax.toFixed(1) + " " + p.ay;
-  });
-
-  let inner = '<svg class="chainline" width="' + W + '" height="' + H + '">' +
-    '<path d="' + d + '" fill="none" stroke="' + (document.body.dataset.theme === "night" ? "rgba(246,199,110,.30)" : "rgba(176,124,66,.30)") + '" stroke-width="1.1"/></svg>';
+  /* 连线：真实细条，任何内核都认 */
+  const lineCol = document.body.dataset.theme === "night"
+    ? "rgba(246,199,110,.42)" : "rgba(176,124,66,.40)";
+  let inner = "";
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const dx = b.ax - a.ax, dyv = b.ay - a.ay;
+    const len = Math.sqrt(dx * dx + dyv * dyv);
+    const ang = Math.atan2(dyv, dx) * 180 / Math.PI;
+    inner += '<div class="line3" style="left:' + a.ax.toFixed(1) + "px;top:" + a.ay +
+      "px;width:" + len.toFixed(1) + "px;background:" + lineCol +
+      ";transform:rotate(" + ang.toFixed(1) + 'deg)"></div>';
+  }
 
   pts.forEach((p) => {
     const n = p.g.list.length;
-    if (n > 1) {
-      inner += '<div class="cs3 day" data-day="' + p.g.dayTs + '" style="left:' + p.ax.toFixed(1) + "px;top:" + p.ay + 'px">' +
-        '<b style="width:6px;height:6px;background:transparent;border:1px solid rgba(var(--ink),.4);box-shadow:none;animation:none"></b></div>';
-    }
     const R = n > 1 ? 24 + 11 * Math.log2(n + 1) : 0;
     p.g.list.forEach((m, k) => {
       let sx = p.ax, sy = p.ay;
@@ -1146,6 +1146,12 @@ function chainHTML(list) {
         const rr = R * (0.82 + 0.18 * ((k % 2) ? 1 : -1));
         sx = p.ax + Math.cos(ang) * rr;
         sy = p.ay + Math.sin(ang) * rr * 0.88;
+        const sdx = sx - p.ax, sdy = sy - p.ay;
+        const slen = Math.sqrt(sdx * sdx + sdy * sdy);
+        const sang = Math.atan2(sdy, sdx) * 180 / Math.PI;
+        inner += '<div class="line3" style="left:' + p.ax.toFixed(1) + "px;top:" + p.ay +
+          "px;width:" + slen.toFixed(1) + "px;height:1px;background:" + lineCol.replace(".42", ".25").replace(".40", ".25") +
+          ";transform:rotate(" + sang.toFixed(1) + 'deg)"></div>';
       }
       const lv = Math.min(2, m.star || 0);
       const hue = m.hue == null ? 38 : m.hue;
@@ -1174,10 +1180,18 @@ function chainHTML(list) {
           "<i style='width:" + L + "px;height:1px;background:linear-gradient(90deg,rgba(255,255,255,0)," + sc + ",rgba(255,255,255,0));animation-duration:" + twd + "s;animation-delay:" + twdel + "s'></i>";
       }
 
-      const nm = m.title
-        ? '<span class="nm3" style="color:' + (night ? hslHex(hue, 88, 76) : hslHex(hue, 70, 40)) + '">' + esc(m.title) +
-          (m.date ? '<span class="nd3">' + m.date.replace(/-/g, ".") + "</span>" : "") + "</span>"
-        : "";
+      /* ★重点 / ✦纪念：星图旁直接显示备注和日期 */
+      let label = "";
+      if (lv >= 1) {
+        const note = m.title || (m.text ? m.text.slice(0, 10) : "");
+        const dd = m.date ? m.date.replace(/-/g, ".")
+          : (new Date(effTime(m)).getMonth() + 1) + "." + new Date(effTime(m)).getDate();
+        if (note || lv === 2) {
+          label = '<span class="nm3" style="color:' + (night ? hslHex(hue, 88, 76) : hslHex(hue, 70, 40)) + '">' +
+            esc(note || "★") + '<span class="nd3">' + dd + "</span></span>";
+        }
+      }
+      const nm = label;
       inner += '<div class="cs3 l' + lv + '" data-open="' + m.id + '" style="left:' + sx.toFixed(1) + "px;top:" + sy.toFixed(1) + 'px">' +
         spikes + "<b style='" + bstyle + "'></b>" + nm + "</div>";
     });
@@ -1340,7 +1354,10 @@ function openStar(id) {
     '<button id="stLv" class="' + (lv ? "on" : "") + '">' + (lv === 2 ? "✦ 纪念" : lv === 1 ? "★ 重点" : "☆ 普通") + "</button>" +
     '<button id="stCycle">切换重点</button>' +
     "</div>" +
-    '<div class="sub"><button id="stDel">删除这条</button><button id="stGoCard" style="margin-left:8px">在卡片中查看</button></div>';
+    '<div class="sub"><button id="stDel">删除这条</button><button id="stGoCard" style="margin-left:8px">在卡片中查看</button>' +
+    (state.mem.filter((x) => !x.deleted && dayStampOf(effTime(x)) === dayStampOf(effTime(m))).length > 1
+      ? '<button id="stDayAll" style="margin-left:8px">看这天全部</button>' : "") +
+    "</div>";
 
   $("#shX").onclick = closeSheet;
 
@@ -1384,6 +1401,9 @@ function openStar(id) {
     closeSheet();
     renderAll();
   };
+
+  const dayAll = $("#stDayAll");
+  if (dayAll) dayAll.onclick = () => { closeSheet(); openDay(effTime(m)); };
 
   $("#stGoCard").onclick = () => {
     closeSheet();
@@ -1542,7 +1562,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V40 · 兼容</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V41 · 连起来</p>';
 
   pane.innerHTML = html;
 
