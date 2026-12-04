@@ -109,6 +109,14 @@ main::-webkit-scrollbar{display:none}
 }
 .flash{animation:flashUp .7s ease}
 @keyframes flashUp{0%{box-shadow:0 0 0 0 rgba(246,199,110,.55)}100%{box-shadow:0 0 0 16px rgba(246,199,110,0)}}
+/* ---------- 背景流星 ---------- */
+#sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.mt{position:absolute;will-change:transform,opacity}
+.mt i{position:absolute;left:calc(-1 * var(--len));top:-1px;width:var(--len);height:2px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(255,255,255,0) 0%,hsl(var(--h) 92% 66% / .55) 55%,hsl(var(--h) 96% 82% / .95) 100%)}
+.mt b{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;
+  background:hsl(var(--h) 96% 88%);
+  box-shadow:0 0 9px 2px hsl(var(--h) 96% 68% / .55),0 0 22px 6px hsl(var(--h) 96% 62% / .22)}
 /* ---------- 看图 ---------- */
 .viewer{position:fixed;inset:0;z-index:90;background:rgba(4,6,12,.97);display:none;
   align-items:center;justify-content:center;padding:14px;animation:fade .18s ease}
@@ -336,6 +344,7 @@ nav.tabs button.on{color:var(--gold)}
 </nav>
 
 <div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet"></div></div>
+<div id="sky"></div>
 <div class="viewer" id="viewer"><img id="viewerImg" alt=""><div class="hint">点任意处关闭</div></div>
 <div class="toast" id="toast"></div>
 
@@ -664,7 +673,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnExport"><span class="t">⬇ 导出备份</span><span class="d">存成文件，换手机不丢</span></button>';
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(255,244,226,.20);margin:20px 0 0">V12 · 手感</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(255,244,226,.20);margin:20px 0 0">V13 · 流星</p>';
 
   pane.innerHTML = html;
 
@@ -683,7 +692,7 @@ function renderDays() {
     el.addEventListener("click", (e) => {
       Fx.ripple(el, e);
       const go = el.dataset.go;
-      const btn = document.querySelector('.nav button[data-tab="' + go + '"]');
+      const btn = document.querySelector('.tabs button[data-tab="' + go + '"]');
       if (btn) setTimeout(() => btn.click(), 120);
     });
   });
@@ -1607,6 +1616,56 @@ function openSync() {
   };
   sheetWrap.classList.add("show");
 }
+
+/* ---------- 背景流星：随机颜色，隔几秒划一颗 ---------- */
+(function sky() {
+  const host = document.getElementById("sky");
+  if (!host) return;
+  let timer = null;
+
+  function shoot() {
+    const W = window.innerWidth, H = window.innerHeight;
+    const fromLeft = Math.random() < 0.5;
+    const angle = (fromLeft ? 1 : -1) * (14 + Math.random() * 18);
+    const len = 120 + Math.random() * 160;
+    const dist = (fromLeft ? 1 : -1) * W * 1.4;
+    const el = document.createElement("div");
+    el.className = "mt";
+    el.style.setProperty("--h", Math.floor(Math.random() * 360));
+    el.style.setProperty("--len", len.toFixed(0) + "px");
+    el.style.left = (fromLeft ? -0.12 * W : 1.12 * W) + "px";
+    el.style.top = (Math.random() * 0.74 * H).toFixed(0) + "px";
+    el.innerHTML = "<i></i><b></b>";
+    host.appendChild(el);
+
+    const dur = 1500 + Math.random() * 900;
+    const anim = el.animate(
+      [
+        { transform: "rotate(" + angle + "deg) translateX(0px)", opacity: 0, offset: 0 },
+        { opacity: 1, offset: 0.14 },
+        { transform: "rotate(" + angle + "deg) translateX(" + dist + "px)", opacity: 1, offset: 0.8 },
+        { transform: "rotate(" + angle + "deg) translateX(" + (dist * 1.12) + "px)", opacity: 0, offset: 1 }
+      ],
+      { duration: dur, easing: "linear" }
+    );
+    const kill = () => { if (el.parentNode) el.remove(); };
+    anim.onfinish = kill;
+    anim.oncancel = kill;
+    setTimeout(kill, dur + 400);
+  }
+
+  function loop() {
+    if (!document.hidden) shoot();
+    timer = setTimeout(loop, 2600 + Math.random() * 4200);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { clearTimeout(timer); timer = null; }
+    else if (!timer) timer = setTimeout(loop, 900);
+  });
+
+  timer = setTimeout(loop, 1600);
+})();
 
 /* 离线缓存：断网也能打开，只是同步会等联网 */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
