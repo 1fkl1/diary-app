@@ -204,6 +204,29 @@ main::-webkit-scrollbar{display:none}
   background:rgba(var(--ink),.03);color:var(--cream);font-size:14px;outline:none}
 .erow input::placeholder{color:rgba(var(--ink),.28)}
 
+/* ---------- 同一天的对话 ---------- */
+.dayhead{display:flex;align-items:baseline;justify-content:space-between;margin:2px 0 4px}
+.dayhead b{font-size:17px;font-weight:700;letter-spacing:.01em}
+.dayhead span{font-size:11px;letter-spacing:.1em;color:rgba(var(--ink),.4)}
+.convo{margin-top:12px}
+.convo .row{display:flex;margin:12px 0}
+.convo .row.me{justify-content:flex-end}
+.convo .col{max-width:80%}
+.convo .who{display:block;font-size:10px;letter-spacing:.12em;margin:0 6px 4px;color:rgba(var(--ink),.42)}
+.convo .me .who{text-align:right}
+.convo .bub{padding:11px 14px;border-radius:16px;font-size:14px;line-height:1.65;
+  background:rgba(var(--ink),.05);border:1px solid var(--line2);cursor:pointer;
+  transition:transform .15s ease,box-shadow .2s ease}
+.convo .bub:active{transform:scale(.985)}
+.convo .me .bub{background:linear-gradient(135deg,rgba(240,142,176,.20),rgba(217,154,53,.13));
+  border-color:rgba(215,140,160,.28);border-bottom-right-radius:6px}
+.convo .them .bub{border-bottom-left-radius:6px}
+.convo .bub img{display:block;width:100%;max-width:220px;border-radius:10px;margin-top:8px}
+.convo .bub .ttl{display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;
+  background:linear-gradient(90deg,var(--gold),#e58aa8);-webkit-background-clip:text;
+  background-clip:text;-webkit-text-fill-color:transparent}
+.convo .bub .tm{display:block;font-size:10px;margin-top:6px;color:rgba(var(--ink),.35);letter-spacing:.06em}
+
 /* ---------- 星链 3D 空间 ---------- */
 .chainsky{position:relative;height:calc(100dvh - 250px);min-height:380px;margin:8px 0 0;
   border-radius:22px;overflow:hidden;touch-action:none;
@@ -1030,6 +1053,14 @@ const Chain = (function () {
       ctx.fillText(label, ap.x - 52, ap.y + 13);
     });
 
+    /* 一个星座里只留最亮那颗的名字，免得挤成一团 */
+    const labelOf = new Map();
+    for (const n of nodes) {
+      if (!n.m.title) continue;
+      const cur = labelOf.get(n.anchor);
+      if (!cur || n.lv > cur.lv || (n.lv === cur.lv && n.bri > cur.bri)) labelOf.set(n.anchor, n);
+    }
+
     /* 星 */
     for (const p of shot) {
       if (p.x < -140 || p.x > W + 140 || p.y < -90 || p.y > H + 90) continue;
@@ -1061,7 +1092,7 @@ const Chain = (function () {
         ctx.stroke();
       }
 
-      const title = n.m.title;
+      const title = n.m.title && (n.main || labelOf.get(n.anchor) === n) ? n.m.title : "";
       if (title) {
         const fs = (n.lv === 2 ? 15 : 13) * Math.max(0.82, Math.min(1.08, p.s));
         ctx.globalAlpha = Math.min(1, alpha + 0.12);
@@ -1188,14 +1219,13 @@ const Chain = (function () {
             openStar(id);
             return;
           }
-          if (!best && bd < 26) {
-            /* 点到「一天多条」的锚点：打开那天最新的一条 */
-            const ap = aShot.find((a) => a.a.n >= 2 && Math.hypot(a.x - x, a.y - y) < 26);
+          if (!best && bd < 30) {
+            /* 点到锚点：打开这一天的对话 */
+            const ap = aShot.find((a) => a.a.n >= 2 && Math.hypot(a.x - x, a.y - y) < 30);
             if (ap) {
-              const first = nodes.find((n) => n.anchor === ap.a);
               drag = null;
               stop();
-              if (first) openStar(first.m.id);
+              openDay(ap.a.dayTs);
               return;
             }
           }
@@ -1328,6 +1358,71 @@ function openStar(id) {
   sheetWrap.classList.add("show");
 }
 
+/* ---------- 同一天：当成一场对话看 ---------- */
+function dayStampOf(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+
+function openDay(ts) {
+  const key = dayStampOf(ts);
+  const list = state.mem
+    .filter((m) => !m.deleted && dayStampOf(effTime(m)) === key)
+    .sort((a, b) => effTime(a) - effTime(b));
+  if (!list.length) return;
+
+  const me = state.settings.me || "我";
+  const you = state.settings.you || "宝宝";
+  const d0 = new Date(ts);
+
+  const rows = list.map((m) => {
+    const mine = !m.by || m.by === DEV;
+    return '<div class="row ' + (mine ? "me" : "them") + '">' +
+      '<div class="col"><span class="who">' + esc(mine ? me : you) + "</span>" +
+      '<div class="bub" data-open="' + m.id + '">' +
+      (m.title ? '<span class="ttl">' + esc(m.title) + "</span>" : "") +
+      (m.text ? esc(m.text) : "") +
+      '<span class="tm">' + fmtTime(effTime(m)) + "</span></div></div></div>";
+  }).join("");
+
+  sheet.innerHTML = '<button class="x" id="shX">×</button>' +
+    '<div class="dayhead"><b>' + d0.getFullYear() + " 年 " + (d0.getMonth() + 1) + " 月 " + d0.getDate() + " 日</b>" +
+    "<span>" + list.length + " 条</span></div>" +
+    '<div class="convo">' + rows + "</div>" +
+    '<div class="sub"><button id="dayAdd">这天再加一条</button></div>';
+
+  $("#shX").onclick = closeSheet;
+
+  sheet.querySelectorAll(".bub").forEach((b) => {
+    b.onclick = () => openStar(b.dataset.open);
+  });
+
+  $("#dayAdd").onclick = () => {
+    openAdd();
+    const di = $("#dateIn");
+    if (di) {
+      const d = new Date(ts);
+      di.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+  };
+
+  /* 照片挂进气泡 */
+  list.forEach(async (m) => {
+    const bubble = sheet.querySelector('.bub[data-open="' + m.id + '"]');
+    if (!bubble) return;
+    let blob = m.photoBlob;
+    if (!blob && m.photoId) {
+      try { blob = await Store.getPhoto(m.photoId); } catch (e) {}
+    }
+    if (!blob) return;
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(blob);
+    bubble.appendChild(img);
+  });
+
+  sheetWrap.classList.add("show");
+}
+
 /* ---------- 随机回忆 ---------- */
 function openRandom() {
   const list = state.mem.filter((m) => !m.deleted);
@@ -1371,7 +1466,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V25 · 星座</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V26 · 对话</p>';
 
   pane.innerHTML = html;
 
@@ -1656,6 +1751,20 @@ async function shrink(blob, maxSide, q) {
   return await new Promise((res) => cv.toBlob(res, "image/jpeg", q));
 }
 
+/* 这台设备的身份：用来区分「我」和「对方」 */
+const DEV = (function () {
+  try {
+    let d = localStorage.getItem("wm-dev");
+    if (!d) {
+      d = "d" + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem("wm-dev", d);
+    }
+    return d;
+  } catch (e) {
+    return "d0";
+  }
+})();
+
 async function saveEntry() {
   const btn = $("#saveBtn");
   btn.disabled = true;
@@ -1669,7 +1778,7 @@ async function saveEntry() {
     if (!text && !files.length) { toast("写点什么或选张图"); btn.disabled = false; btn.textContent = "保存"; return; }
 
     if (!files.length) {
-      const m = { id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), ts: base, type: pending.type, text: text, updatedAt: Date.now(), dirty: 1 };
+      const m = { id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), ts: base, type: pending.type, text: text, by: DEV, updatedAt: Date.now(), dirty: 1 };
       state.mem.unshift(m);
       state.mem.sort((a, b) => b.ts - a.ts);
       if (state.persist) await Store.putMem(m);
@@ -1679,7 +1788,7 @@ async function saveEntry() {
         const pid = "p" + Date.now() + i + Math.random().toString(36).slice(2, 5);
         const m = {
           id: "m" + Date.now() + i + Math.random().toString(36).slice(2, 6),
-          ts: base + i * 1000, type: pending.type, text: text, photoId: pid,
+          ts: base + i * 1000, type: pending.type, text: text, photoId: pid, by: DEV,
           updatedAt: Date.now(), dirty: 1
         };
         if (state.persist) {
@@ -2095,7 +2204,7 @@ const Sync = (function () {
   function toRow(m) {
     return {
       id: m.id, ts: m.ts, type: m.type || "note", text: m.text || "",
-      photoPath: m.photoPath || null, star: m.star || 0, title: m.title || "", date: m.date || "", hue: m.hue == null ? 38 : m.hue, bri: m.bri == null ? 100 : m.bri, deleted: !!m.deleted,
+      photoPath: m.photoPath || null, star: m.star || 0, title: m.title || "", date: m.date || "", by: m.by || "", hue: m.hue == null ? 38 : m.hue, bri: m.bri == null ? 100 : m.bri, deleted: !!m.deleted,
       updatedAt: m.updatedAt || Date.now()
     };
   }
