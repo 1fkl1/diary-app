@@ -22,7 +22,7 @@
   --bg:#fdf1f1; --panel:#fffdfd; --panel2:#fdf6f6;
   --line:rgba(var(--ink),.10); --line2:rgba(var(--ink),.18);
   --gold:#b07c42; --cream:#3a2c33; --muted:rgba(var(--ink),.45);
-  --st0:#a8805e; --st1:#d99a35; --st2:#f0bb58;
+  --st0:#a8805e; --st1:#d99a35; --st2:#f0bb58; --sl:56%;
   --glow1:rgba(242,176,168,.34); --glow2:rgba(240,142,176,.56); --glow3:rgba(248,186,204,.42);
   --vig:rgba(128,92,102,.12);
   --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
@@ -36,7 +36,7 @@ body[data-theme="night"]{
   --bg:#080b16; --panel:#0f1426; --panel2:#141a30;
   --line:rgba(var(--ink),.10); --line2:rgba(var(--ink),.18);
   --gold:#f6c76e; --cream:#fff4e6; --muted:rgba(var(--ink),.45);
-  --st0:rgba(255,244,226,.80); --st1:#ffd07a; --st2:#fff6db;
+  --st0:rgba(255,244,226,.80); --st1:#ffd07a; --st2:#fff6db; --sl:72%;
   --glow1:rgba(var(--gold-rgb),.11); --glow2:rgba(196,110,150,.16); --glow3:rgba(150,90,120,.10);
   --vig:rgba(0,0,0,.42);
 }
@@ -109,7 +109,7 @@ main::-webkit-scrollbar{display:none}
 }
 .card .tm{font-size:10.5px;color:var(--muted);letter-spacing:.06em}
 .card .cstar{margin-left:auto;font-size:15px;line-height:1;padding:2px 8px;color:rgba(var(--ink),.32);background:none}
-.card .cstar.on{color:var(--gold)}
+.card .cstar.on{color:hsl(var(--hue,38) 78% 48%)}
 .card .del{color:rgba(var(--ink),.3);font-size:17px;line-height:1;padding:2px 6px}
 .card .del:active{color:#ff8fa8}
 .card img{display:block;width:100%;height:auto;max-height:32vh;object-fit:cover;object-position:center;background:var(--panel2);cursor:zoom-in}
@@ -151,20 +151,25 @@ main::-webkit-scrollbar{display:none}
 .star b{position:absolute;left:0;top:0;transform:translate(-50%,-50%);border-radius:50%;
   background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,0)}
 /* 三等星：普通 / 重要 / 纪念（颜色随主题） */
-.star.l0 b{width:7px;height:7px;background:var(--st0);opacity:1;
-  box-shadow:0 0 8px 2px rgba(var(--gold-rgb),.22)}
-.star.l1 b{width:12px;height:12px;background:var(--st1);opacity:1;
-  box-shadow:0 0 14px 4px rgba(var(--gold-rgb),.68),0 0 34px 12px rgba(var(--gold-rgb),.28)}
-.star.l2 b{width:17px;height:17px;background:var(--st2);
-  box-shadow:0 0 18px 5px rgba(var(--gold-rgb),.85),0 0 44px 18px rgba(var(--gold-rgb),.42),0 0 78px 34px rgba(var(--gold-rgb),.18);
+.star b{background:hsl(var(--hue,38) 84% var(--sl,56%));
+  --k:var(--bri,1);}
+.star.l0 b{width:calc(7px * var(--k));height:calc(7px * var(--k));
+  box-shadow:0 0 calc(9px * var(--k)) calc(2px * var(--k)) hsl(var(--hue,38) 86% 62% / .26)}
+.star.l1 b{width:calc(12px * var(--k));height:calc(12px * var(--k));
+  box-shadow:0 0 calc(15px * var(--k)) calc(4px * var(--k)) hsl(var(--hue,38) 86% 62% / .55),
+             0 0 calc(36px * var(--k)) calc(13px * var(--k)) hsl(var(--hue,38) 86% 62% / .22)}
+.star.l2 b{width:calc(17px * var(--k));height:calc(17px * var(--k));
+  box-shadow:0 0 calc(19px * var(--k)) calc(5px * var(--k)) hsl(var(--hue,38) 90% 66% / .80),
+             0 0 calc(46px * var(--k)) calc(19px * var(--k)) hsl(var(--hue,38) 90% 64% / .38),
+             0 0 calc(80px * var(--k)) calc(34px * var(--k)) hsl(var(--hue,38) 90% 62% / .16);
   animation:pulse 3.2s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.18)}}
 /* 十字星芒：只给纪念级 */
 .star.l2 i{position:absolute;left:0;top:0;width:1px;height:34px;background:
-  linear-gradient(180deg,rgba(var(--gold-rgb),0),rgba(var(--gold-rgb),.85),rgba(var(--gold-rgb),0));
+  linear-gradient(180deg,transparent,hsl(var(--hue,38) 90% 72% / .85),transparent);
   transform:translate(-50%,-50%);pointer-events:none}
 .star.l2 i.h{width:34px;height:1px;background:
-  linear-gradient(90deg,rgba(var(--gold-rgb),0),rgba(var(--gold-rgb),.85),rgba(var(--gold-rgb),0))}
+  linear-gradient(90deg,transparent,hsl(var(--hue,38) 90% 72% / .85),transparent)}
 .star .lbl{position:absolute;left:14px;top:-7px;white-space:nowrap;font-size:10.5px;
   letter-spacing:.06em;color:rgba(var(--ink),.50);pointer-events:none}
 .star.l2 .lbl{color:var(--gold);font-size:11px}
@@ -193,6 +198,17 @@ main::-webkit-scrollbar{display:none}
 .erow input{flex:1;min-width:0;padding:11px 13px;border-radius:12px;border:1px solid var(--line2);
   background:rgba(var(--ink),.03);color:var(--cream);font-size:14px;outline:none}
 .erow input::placeholder{color:rgba(var(--ink),.28)}
+
+/* 调色滑块 */
+.huebar,.bribar{-webkit-appearance:none;appearance:none;width:100%;height:12px;border-radius:8px;
+  outline:none;margin:4px 0 0}
+.huebar{background:linear-gradient(90deg,#ff5f5f,#ffd45f,#8bff6a,#5fe8ff,#6f8bff,#d96cff,#ff5f88,#ff5f5f)}
+.bribar{background:linear-gradient(90deg,rgba(var(--ink),.18),hsl(var(--hue,38) 84% var(--sl,56%)))}
+.huebar::-webkit-slider-thumb,.bribar::-webkit-slider-thumb{-webkit-appearance:none;
+  width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.12);
+  box-shadow:0 2px 10px rgba(0,0,0,.28)}
+.pv{width:15px;height:15px;border-radius:50%;display:inline-block;vertical-align:middle;
+  transition:transform .15s ease}
 
 /* ---------- 单条详情 ---------- */
 .dt{font-size:11px;letter-spacing:.14em;color:var(--muted);margin:2px 0 14px}
@@ -753,7 +769,7 @@ function cardHTML(m) {
   return '<article class="card" data-id="' + m.id + '">' +
     '<div class="hd"><span class="tag">' + t + '</span>' +
     '<span class="tm">' + fmtTime(m.ts) + '</span>' +
-    '<button class="cstar' + (m.star ? " on" : "") + '" data-star="' + m.id + '">' +
+    '<button class="cstar' + (m.star ? " on" : "") + '" data-star="' + m.id + '" style="--hue:' + (m.hue == null ? 38 : m.hue) + '">' +
     (m.star === 2 ? "✦" : m.star === 1 ? "★" : "☆") + "</button>"  +
     '<button class="del" data-del="' + m.id + '" aria-label="删除">×</button></div>' +
     (m.photoId ? '<img data-pid="' + m.photoId + '" alt="" loading="lazy">'
@@ -829,9 +845,11 @@ function chainHTML(list) {
 
   const stars = pts.map((p) => {
     const lv = Math.min(2, p.m.star || 0);
+    const hue = p.m.hue == null ? 38 : p.m.hue;
+    const bri = p.m.bri == null ? 1 : p.m.bri / 100;
     const nm = p.m.title ? '<span class="nm">' + esc(p.m.title) +
       '<span class="nd">' + (p.m.date || "").replace(/-/g, ".") + "</span></span>" : "";
-    return '<div class="star l' + lv + '" data-open="' + p.m.id + '" style="left:' + p.x.toFixed(2) + '%;top:' + p.y + 'px">' +
+    return '<div class="star l' + lv + '" data-open="' + p.m.id + '" style="left:' + p.x.toFixed(2) + '%;top:' + p.y + 'px;--hue:' + hue + ';--bri:' + bri + '">' +
       (lv === 2 ? "<i></i><i class='h'></i>" : "") + "<b></b>" + nm + "</div>";
   }).join("");
 
@@ -868,6 +886,13 @@ function openStar(id) {
     '<div class="erow"><input id="dtName" placeholder="比如：第一次见面" maxlength="14" value="' + esc(m.title || "") + '"></div></div>' +
     '<div class="field"><label>备注日期</label>' +
     '<div class="erow"><input type="date" id="dtDate" value="' + day + '"><button class="go" id="dtSave" style="flex:0 0 84px;margin:0;padding:11px">保存</button></div></div>' +
+    '<div class="field" style="margin-top:18px"><label>颜色 · 会染到星链上的颗星</label>' +
+    '<input type="range" class="huebar" id="dtHue" min="0" max="360" step="1" value="' + (m.hue == null ? 38 : m.hue) + '"></div>' +
+    '<div class="field"><label>亮度</label>' +
+    '<input type="range" class="bribar" id="dtBri" min="60" max="210" step="5" value="' + (m.bri == null ? 100 : m.bri) + '">' +
+    '<div style="display:flex;align-items:center;gap:10px;margin-top:10px">' +
+    '<span style="font-size:11.5px;color:var(--muted)">预览</span><span id="dtPv" class="pv"></span>' +
+    '<span id="dtPvTxt" style="font-size:11px;color:var(--muted)"></span></div></div>' +
     '<div class="starrow">' +
     '<button id="stLv" class="' + (lv ? "on" : "") + '">' + (lv === 2 ? "✦ 纪念" : lv === 1 ? "★ 重点" : "☆ 普通") + "</button>" +
     '<button id="stCycle">切换重点</button>' +
@@ -875,6 +900,22 @@ function openStar(id) {
     '<div class="sub"><button id="stDel">删除这条</button></div>';
 
   $("#shX").onclick = closeSheet;
+
+  const paintPv = () => {
+    const h = +$("#dtHue").value;
+    const b = +$("#dtBri").value / 100;
+    const pv = $("#dtPv");
+    if (!pv) return;
+    pv.style.background = "hsl(" + h + " 84% 58%)";
+    pv.style.boxShadow = "0 0 " + (12 * b) + "px " + (3 * b) + "px hsl(" + h + " 88% 60% / .6)";
+    pv.style.transform = "scale(" + b + ")";
+    $("#dtPvTxt").textContent = h + "° · " + Math.round(b * 100) + "%";
+    m.hue = h;
+    m.bri = +$("#dtBri").value;
+  };
+  $("#dtHue").oninput = paintPv;
+  $("#dtBri").oninput = paintPv;
+  paintPv();
 
   const persist = () => {
     m.updatedAt = Date.now();
@@ -966,7 +1007,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V18 · 命名</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V19 · 调色</p>';
 
   pane.innerHTML = html;
 
@@ -1673,7 +1714,7 @@ const Sync = (function () {
   function toRow(m) {
     return {
       id: m.id, ts: m.ts, type: m.type || "note", text: m.text || "",
-      photoPath: m.photoPath || null, star: m.star || 0, title: m.title || "", date: m.date || "", deleted: !!m.deleted,
+      photoPath: m.photoPath || null, star: m.star || 0, title: m.title || "", date: m.date || "", hue: m.hue == null ? 38 : m.hue, bri: m.bri == null ? 100 : m.bri, deleted: !!m.deleted,
       updatedAt: m.updatedAt || Date.now()
     };
   }
