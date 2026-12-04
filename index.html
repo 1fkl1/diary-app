@@ -598,6 +598,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnExport"><span class="t">⬇ 导出备份</span><span class="d">存成文件，换手机不丢</span></button>';
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(255,244,226,.20);margin:20px 0 0">V8 · 颗粒</p>';
 
   pane.innerHTML = html;
 
@@ -1068,7 +1069,11 @@ const Sync = (function () {
 
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(LSKEY) || "{}")); } catch (e) {}
 
-  function save() { try { localStorage.setItem(LSKEY, JSON.stringify(cfg)); } catch (e) {} }
+  function save() {
+    try { localStorage.setItem(LSKEY, JSON.stringify(cfg)); } catch (e) {}
+    /* 再存一份到 IndexedDB：有些 WebView / 清理工具会把 localStorage 抹掉 */
+    try { if (window.Store) Store.putKV("synccfg", cfg).catch(() => {}); } catch (e) {}
+  }
   function ready() { return !!(cfg.owner && cfg.repo && cfg.token); }
   function api(p) { return "https://api.github.com/repos/" + cfg.owner + "/" + cfg.repo + "/contents/" + p; }
   function H(extra) {
@@ -1344,7 +1349,16 @@ const Sync = (function () {
     el.textContent = "上次 " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   }
 
-  function init() {
+  async function restore() {
+    if (cfg.token) return;
+    try {
+      const b = await Store.getKV("synccfg");
+      if (b && b.token) { Object.assign(cfg, b); save(); }
+    } catch (e) {}
+  }
+
+  async function init() {
+    await restore();
     if (!ready()) { updateStatus(); return; }
     now(true);
     clearInterval(timer);
