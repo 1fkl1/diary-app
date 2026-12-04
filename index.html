@@ -22,6 +22,7 @@
   --bg:#fbf5f1; --panel:#fffdfb; --panel2:#fdf7f3;
   --line:rgba(var(--ink),.10); --line2:rgba(var(--ink),.18);
   --gold:#b07c42; --cream:#3a2c33; --muted:rgba(var(--ink),.45);
+  --st0:rgba(58,44,52,.42); --st1:#c2842c; --st2:#d9a13f;
   --glow1:rgba(226,168,126,.28); --glow2:rgba(230,152,174,.22); --vig:rgba(126,92,96,.13);
   --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
 }
@@ -34,6 +35,7 @@ body[data-theme="night"]{
   --bg:#080b16; --panel:#0f1426; --panel2:#141a30;
   --line:rgba(var(--ink),.10); --line2:rgba(var(--ink),.18);
   --gold:#f6c76e; --cream:#fff4e6; --muted:rgba(var(--ink),.45);
+  --st0:rgba(255,244,226,.55); --st1:#f6c76e; --st2:#fff3d0;
   --glow1:rgba(var(--gold-rgb),.11); --glow2:rgba(120,90,200,.13); --vig:rgba(0,0,0,.42);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -103,7 +105,9 @@ main::-webkit-scrollbar{display:none}
   border:1px solid rgba(var(--gold-rgb),.32); border-radius:999px; padding:2px 8px;
 }
 .card .tm{font-size:10.5px;color:var(--muted);letter-spacing:.06em}
-.card .del{margin-left:auto;color:rgba(var(--ink),.3);font-size:17px;line-height:1;padding:2px 6px}
+.card .cstar{margin-left:auto;font-size:15px;line-height:1;padding:2px 8px;color:rgba(var(--ink),.32);background:none}
+.card .cstar.on{color:var(--gold)}
+.card .del{color:rgba(var(--ink),.3);font-size:17px;line-height:1;padding:2px 6px}
 .card .del:active{color:#ff8fa8}
 .card img{display:block;width:100%;height:auto;max-height:32vh;object-fit:cover;object-position:center;background:var(--panel2);cursor:zoom-in}
 /* ---------- 交互反馈 ---------- */
@@ -127,6 +131,50 @@ main::-webkit-scrollbar{display:none}
 .flash{animation:flashUp .7s ease}
 .sub button.on{background:rgba(var(--gold-rgb),.16);border-color:rgba(var(--gold-rgb),.48);color:var(--gold)}
 @keyframes flashUp{0%{box-shadow:0 0 0 0 rgba(var(--gold-rgb),.55)}100%{box-shadow:0 0 0 16px rgba(var(--gold-rgb),0)}}
+
+/* ---------- 时间线工具条 ---------- */
+.tbar{display:flex;gap:8px;align-items:center;margin:14px 0 4px}
+.tb{padding:7px 13px;border-radius:999px;border:1px solid var(--line2);font-size:12px;
+  letter-spacing:.08em;color:var(--muted);background:none;transition:all .2s}
+.tb.on{color:var(--gold);border-color:rgba(var(--gold-rgb),.55);background:rgba(var(--gold-rgb),.12)}
+.tbar .q{flex:1;min-width:0;padding:8px 12px;border-radius:999px;border:1px solid var(--line2);
+  background:rgba(var(--ink),.03);color:var(--cream);font-size:12.5px;outline:none}
+.tbar .q::placeholder{color:rgba(var(--ink),.30)}
+
+/* ---------- 星链 ---------- */
+.chain{position:relative;margin:10px 0 0}
+.chain svg{position:absolute;left:0;top:0;width:100%;pointer-events:none}
+.star{position:absolute;width:0;height:0;cursor:pointer}
+.star b{position:absolute;left:0;top:0;transform:translate(-50%,-50%);border-radius:50%;
+  background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,0)}
+/* 三等星：普通 / 重要 / 纪念（颜色随主题） */
+.star.l0 b{width:5px;height:5px;background:var(--st0);opacity:.75}
+.star.l1 b{width:9px;height:9px;background:var(--st1);opacity:1;
+  box-shadow:0 0 10px 2px rgba(var(--gold-rgb),.55),0 0 26px 9px rgba(var(--gold-rgb),.20)}
+.star.l2 b{width:13px;height:13px;background:var(--st2);
+  box-shadow:0 0 12px 3px rgba(var(--gold-rgb),.70),0 0 34px 13px rgba(var(--gold-rgb),.34),0 0 62px 26px rgba(var(--gold-rgb),.14);
+  animation:pulse 3.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.18)}}
+/* 十字星芒：只给纪念级 */
+.star.l2 i{position:absolute;left:0;top:0;width:1px;height:26px;background:
+  linear-gradient(180deg,rgba(var(--gold-rgb),0),rgba(var(--gold-rgb),.85),rgba(var(--gold-rgb),0));
+  transform:translate(-50%,-50%);pointer-events:none}
+.star.l2 i.h{width:26px;height:1px;background:
+  linear-gradient(90deg,rgba(var(--gold-rgb),0),rgba(var(--gold-rgb),.85),rgba(var(--gold-rgb),0))}
+.star .lbl{position:absolute;left:14px;top:-7px;white-space:nowrap;font-size:10.5px;
+  letter-spacing:.06em;color:rgba(var(--ink),.50);pointer-events:none}
+.star.l2 .lbl{color:var(--gold);font-size:11px}
+.star:active b{transform:translate(-50%,-50%) scale(1.5)}
+
+/* ---------- 单条详情 ---------- */
+.dt{font-size:11px;letter-spacing:.14em;color:var(--muted);margin:2px 0 14px}
+.dtimg{width:100%;max-height:52vh;object-fit:contain;border-radius:14px;background:rgba(var(--ink),.05);margin-bottom:14px}
+.dttext{font-size:15px;line-height:1.9;white-space:pre-wrap;word-break:break-word;color:var(--cream)}
+.starrow{display:flex;gap:8px;margin-top:16px}
+.starrow button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line2);
+  font-size:13px;color:var(--muted);background:none}
+.starrow button.on{color:var(--gold);border-color:rgba(var(--gold-rgb),.55);background:rgba(var(--gold-rgb),.12)}
+
 /* ---------- 背景流星 ---------- */
 #sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .mt{position:absolute;will-change:transform,opacity}
@@ -615,29 +663,41 @@ function saveMeta() {
    ========================================================= */
 function renderTimeline() {
   const pane = $("#pane-timeline");
-  const list = state.mem.filter((m) => !m.deleted);
-  let html = "";
+  const all = state.mem.filter((m) => !m.deleted);
+  const q = (state.q || "").trim();
+  const list = q ? all.filter((m) => (m.text || "").indexOf(q) >= 0) : all;
+  const view = state.view === "chain" ? "chain" : "card";
+  let html = barHTML(view, all.length);
 
   if (!state.persist) {
     html += '<p class="banner">当前打开方式不支持本地数据库（浏览器对本地文件有限制）。照片和记录只在本次打开期间有效。<br>想长期保存：用 Chrome / Edge 打开，或者把它部署成网页链接。</p>';
   }
 
   if (!list.length) {
-    html += '<div class="empty"><b>还没有记录</b>点右下角的 + 加第一条<br>一条照片、一张车票、一句今天想说的话</div>';
+    html += q
+      ? '<div class="empty"><b>没找到</b>换个词试试</div>'
+      : '<div class="empty"><b>还没有记录</b>点右下角的 + 加第一条<br>一条照片、一张车票、一句今天想说的话</div>';
     pane.innerHTML = html;
+    bindBar();
     return;
   }
 
-  let lastDay = "";
-  list.forEach((m) => {
-    const dk = new Date(m.ts).toDateString();
-    if (dk !== lastDay) {
-      html += '<div class="daylabel">' + fmtDay(m.ts) + "</div>";
-      lastDay = dk;
-    }
-    html += cardHTML(m);
-  });
+  if (view === "chain") {
+    html += chainHTML(list);
+  } else {
+    let lastDay = "";
+    list.forEach((m) => {
+      const dk = new Date(m.ts).toDateString();
+      if (dk !== lastDay) {
+        html += '<div class="daylabel">' + fmtDay(m.ts) + "</div>";
+        lastDay = dk;
+      }
+      html += cardHTML(m);
+    });
+  }
   pane.innerHTML = html;
+  bindBar();
+  if (view === "chain") bindChain(pane, list);
 
   // 绑定图片
   state.urls.forEach((u) => URL.revokeObjectURL(u));
@@ -665,11 +725,138 @@ function cardHTML(m) {
   return '<article class="card" data-id="' + m.id + '">' +
     '<div class="hd"><span class="tag">' + t + '</span>' +
     '<span class="tm">' + fmtTime(m.ts) + '</span>' +
+    '<button class="cstar' + (m.star ? " on" : "") + '" data-star="' + m.id + '">' +
+    (m.star === 2 ? "✦" : m.star === 1 ? "★" : "☆") + "</button>"  +
     '<button class="del" data-del="' + m.id + '" aria-label="删除">×</button></div>' +
     (m.photoId ? '<img data-pid="' + m.photoId + '" alt="" loading="lazy">'
       : (m.photoBlob ? '<img data-mid="' + m.id + '" alt="" loading="lazy">' : "")) +
     (m.text ? '<div class="body">' + esc(m.text) + "</div>" : "") +
     "</article>";
+}
+
+
+/* ---------- 时间线工具条 ---------- */
+function barHTML(view, total) {
+  return '<div class="tbar">' +
+    '<button class="tb' + (view === "card" ? " on" : "") + '" data-view="card">卡片</button>' +
+    '<button class="tb' + (view === "chain" ? " on" : "") + '" data-view="chain">星链</button>' +
+    '<input class="q" id="qSearch" placeholder="搜索 ' + total + ' 条记录…" value="' + esc(state.q || "") + '">' +
+    "</div>";
+}
+
+function bindBar() {
+  const wrap = $("#pane-timeline");
+  if (!wrap) return;
+  wrap.querySelectorAll("[data-view]").forEach((b) => {
+    b.onclick = () => {
+      state.view = b.dataset.view;
+      renderTimeline();
+    };
+  });
+  const inp = $("#qSearch");
+  if (inp) {
+    inp.oninput = () => {
+      state.q = inp.value;
+      const pos = inp.selectionStart;
+      renderTimeline();
+      const again = $("#qSearch");
+      if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (e) {} }
+    };
+  }
+}
+
+/* ---------- 星链：每颗星 == 一条记录 ---------- */
+function chainHTML(list) {
+  const gap = 74;
+  const top = 34;
+  const H = top * 2 + Math.max(0, list.length - 1) * gap;
+  const pts = list.map((m, i) => {
+    const x = 50 + Math.sin(i * 0.62 + 0.4) * 27;
+    return { m: m, x: x, y: top + i * gap };
+  });
+
+  let path = "M " + pts.map((p) => p.x.toFixed(2) + " " + p.y).join(" L ");
+  const stars = pts.map((p) => {
+    const lv = Math.min(2, p.m.star || 0);
+    const label = lv === 2 ? "紀 念" : lv === 1 ? "重 点" : "";
+    return '<div class="star l' + lv + '" data-open="' + p.m.id + '" style="left:' + p.x.toFixed(2) + '%;top:' + p.y + 'px">' +
+      (lv === 2 ? "<i></i><i class='h'></i>" : "") +
+      "<b></b>" +
+      (label ? '<span class="lbl">' + label + "</span>" : "") +
+      "</div>";
+  }).join("");
+
+  return '<div class="chain" style="height:' + H + 'px">' +
+    '<svg height="' + H + '" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' +
+    '<path d="' + path + '" fill="none" stroke="rgba(200,170,120,.18)" stroke-width="1" vector-effect="non-scaling-stroke"/>' +
+    "</svg>" + stars + "</div>";
+}
+
+function bindChain(pane, list) {
+  pane.querySelectorAll("[data-open]").forEach((el) => {
+    el.onclick = () => openStar(el.dataset.open);
+  });
+}
+
+/* ---------- 点一颗星 → 这一天 ---------- */
+function openStar(id) {
+  const m = state.mem.find((x) => x.id === id);
+  if (!m) return;
+  const lv = m.star || 0;
+  sheet.innerHTML =
+    '<button class="x" id="shX">×</button>' +
+    "<h3>" + fmtDay(m.ts) + "</h3>" +
+    '<div class="dt">' + fmtTime(m.ts) + " · " + (TYPES[m.type] || "记录") + "</div>" +
+    '<div id="dtPhoto"></div>' +
+    (m.text ? '<div class="dttext">' + esc(m.text) + "</div>" : '<div class="dttext" style="color:var(--muted)">这条没有文字</div>') +
+    '<div class="starrow">' +
+    '<button id="stLv' + lv + '" class="on">' + (lv === 2 ? "✦ 纪念" : lv === 1 ? "★ 重点" : "☆ 普通") + "</button>" +
+    '<button id="stCycle">切换重点</button>' +
+    "</div>" +
+    '<div class="sub"><button id="stDel">删除这条</button></div>';
+
+  $("#shX").onclick = closeSheet;
+  $("#stCycle").onclick = () => {
+    m.star = ((m.star || 0) + 1) % 3;
+    m.updatedAt = Date.now();
+    m.dirty = 1;
+    if (state.persist) Store.putMem(m).catch(() => {});
+    if (window.Sync && Sync.ready()) Sync.pushSoon();
+    toast(m.star === 2 ? "已标为纪念" : m.star === 1 ? "已标为重点" : "已取消标记");
+    closeSheet();
+    renderAll();
+  };
+  $("#stDel").onclick = async () => {
+    if (!confirm("删除这条？")) return;
+    m.deleted = true;
+    m.updatedAt = Date.now();
+    m.dirty = 1;
+    if (m.photoId) Store.delPhoto(m.photoId).catch(() => {});
+    if (state.persist) Store.putMem(m).catch(() => {});
+    if (window.Sync && Sync.ready()) Sync.pushSoon();
+    closeSheet();
+    renderAll();
+  };
+
+  if (m.photoBlob) {
+    const u = URL.createObjectURL(m.photoBlob);
+    $("#dtPhoto").innerHTML = '<img class="dtimg" src="' + u + '">';
+  } else if (m.photoId) {
+    Store.getPhoto(m.photoId).then((blob) => {
+      if (!blob) return;
+      const u = URL.createObjectURL(blob);
+      $("#dtPhoto").innerHTML = '<img class="dtimg" src="' + u + '">';
+    }).catch(() => {});
+  }
+  sheetWrap.classList.add("show");
+}
+
+/* ---------- 随机回忆 ---------- */
+function openRandom() {
+  const list = state.mem.filter((m) => !m.deleted);
+  if (!list.length) { toast("还没有记录"); return; }
+  const pick = list[Math.floor(Math.random() * list.length)];
+  openStar(pick.id);
 }
 
 /* =========================================================
@@ -705,8 +892,9 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnSet2"><span class="t">⚙ 设置日子</span><span class="d">开始的那天 / 下次见面</span></button>';
   html += '<button class="rowbtn" id="btnExport"><span class="t">⬇ 导出备份</span><span class="d">存成文件，换手机不丢</span></button>';
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
+  html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V14 · 花嫁</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V15 · 星链</p>';
 
   pane.innerHTML = html;
 
@@ -714,6 +902,7 @@ function renderDays() {
   $("#btnExport").onclick = exportBackup;
   $("#btnImport").onclick = importBackup;
   $("#btnSync").onclick = openSync;
+  $("#btnRandom").onclick = openRandom;
   if (window.Sync) Sync.updateStatus();
 
   /* ---- 日子页全部可点 ---- */
@@ -1213,6 +1402,20 @@ $("#main").addEventListener("click", (e) => {
     $("#viewer").classList.add("show");
     return;
   }
+  const st = e.target.closest("[data-star]");
+  if (st) {
+    const m = state.mem.find((x) => x.id === st.dataset.star);
+    if (m) {
+      m.star = ((m.star || 0) + 1) % 3;
+      m.updatedAt = Date.now();
+      m.dirty = 1;
+      if (state.persist) Store.putMem(m).catch(() => {});
+      if (window.Sync && Sync.ready()) Sync.pushSoon();
+      toast(m.star === 2 ? "✦ 纪念" : m.star === 1 ? "★ 重点" : "☆ 普通");
+      renderTimeline();
+    }
+    return;
+  }
   const del = e.target.closest("[data-del]");
   if (!del) return;
   const id = del.dataset.del;
@@ -1396,7 +1599,7 @@ const Sync = (function () {
   function toRow(m) {
     return {
       id: m.id, ts: m.ts, type: m.type || "note", text: m.text || "",
-      photoPath: m.photoPath || null, deleted: !!m.deleted,
+      photoPath: m.photoPath || null, star: m.star || 0, deleted: !!m.deleted,
       updatedAt: m.updatedAt || Date.now()
     };
   }
