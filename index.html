@@ -1776,7 +1776,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">…</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V51 · 状态</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V52 · 常在</p>';
 
   pane.innerHTML = html;
 
@@ -2809,6 +2809,7 @@ const Sync = (function () {
     const el = document.getElementById("syncState");
     if (!el) return;
     if (!cfg.token) { el.textContent = "未设置"; return; }
+    if (busy) { el.textContent = "同步中…"; return; }
     const hhmm = (ts) => {
       const d = new Date(ts);
       return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
@@ -2818,7 +2819,7 @@ const Sync = (function () {
       el.textContent = "出错" + tail + (lastSync ? " · 上次 " + hhmm(lastSync) : "") + " · 点开看";
       return;
     }
-    if (!lastSync) { el.textContent = "已连接"; return; }
+    if (!lastSync) { el.textContent = "已连接 · 等待首次同步"; return; }
     el.textContent = "已同步 · " + hhmm(lastSync);
   }
 
@@ -2834,6 +2835,7 @@ const Sync = (function () {
     await restore();
     if (!ready()) { updateStatus(); return; }
     now(true);
+    setInterval(() => { updateStatus(); }, 5000);
     clearInterval(timer);
     timer = setInterval(() => { if (!document.hidden) now(true); }, 45000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) now(true); });
