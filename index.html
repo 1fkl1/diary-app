@@ -88,7 +88,7 @@ main::-webkit-scrollbar{display:none}
 .card .tm{font-size:10.5px;color:var(--muted);letter-spacing:.06em}
 .card .del{margin-left:auto;color:rgba(255,244,226,.3);font-size:17px;line-height:1;padding:2px 6px}
 .card .del:active{color:#ff8fa8}
-.card img{display:block;width:100%;height:auto;background:#0b0f1e}
+.card img{display:block;width:100%;height:auto;max-height:44vh;object-fit:cover;object-position:center;background:#0b0f1e}
 .card .ph2{display:grid;grid-template-columns:1fr 1fr;gap:2px}
 .card .ph2 img{aspect-ratio:1/1;object-fit:cover}
 .card .body{padding:12px 15px 15px;font-size:14.5px;line-height:1.85;white-space:pre-wrap;word-break:break-word;color:rgba(255,244,226,.88)}
@@ -598,7 +598,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnExport"><span class="t">⬇ 导出备份</span><span class="d">存成文件，换手机不丢</span></button>';
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(255,244,226,.20);margin:20px 0 0">V9 · 免输令牌</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(255,244,226,.20);margin:20px 0 0">V10 · 照片</p>';
 
   pane.innerHTML = html;
 
