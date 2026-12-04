@@ -1,7 +1,7 @@
 /* 我们 · 离线缓存
    只缓存页面本身，不碰 api.github.com
    v8：更新时绕过 HTTP 缓存，避免改了看不到 */
-const CACHE = "wm-v8";
+const CACHE = "wm-v9";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
