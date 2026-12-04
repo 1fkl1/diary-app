@@ -292,6 +292,26 @@ body[data-theme="night"] .cs3 .nm3{background:rgba(18,22,38,.62);box-shadow:0 2p
 .space.zoomed .cs3 .nm3{display:block}
 .cs3 .nd3{display:block;font-weight:400;color:rgba(120,100,90,.8);margin-top:1px;letter-spacing:.08em}
 body[data-theme="night"] .cs3 .nd3{color:rgba(255,244,226,.55)}
+.cutefield{background:linear-gradient(135deg,rgba(240,142,176,.14),rgba(217,154,53,.10));
+  border:1.5px dashed rgba(215,140,160,.45);border-radius:16px;padding:12px 12px 11px;margin-top:16px}
+.cutefield > label{font-family:"Comic Sans MS","Chalkboard SE","Yuanti SC","YouYuan","幼圆",cursive,sans-serif;
+  font-size:12.5px;letter-spacing:.08em;color:#c76a8c;font-weight:700}
+body[data-theme="night"] .cutefield{background:linear-gradient(135deg,rgba(240,142,176,.10),rgba(246,199,110,.07));
+  border-color:rgba(240,168,192,.35)}
+body[data-theme="night"] .cutefield > label{color:#f0a8c0}
+.cutefield input[type="date"]{flex:1;min-width:0;
+  font-family:"Comic Sans MS","Chalkboard SE","Yuanti SC","YouYuan","幼圆",cursive,sans-serif;
+  font-size:15px;font-weight:700;letter-spacing:.04em;
+  background:rgba(255,255,255,.6);border:1px solid rgba(215,140,160,.35);
+  border-radius:12px;padding:10px 12px;color:#8a4a62;outline:none}
+body[data-theme="night"] .cutefield input[type="date"]{background:rgba(255,255,255,.08);
+  border-color:rgba(240,168,192,.3);color:#ffd9e6}
+.cutesave{flex:0 0 76px;margin:0;padding:11px 0;border:none;border-radius:12px;
+  background:linear-gradient(135deg,#f78fb0,#e86a92);color:#fff;font-weight:700;font-size:14px;
+  font-family:"Comic Sans MS","Chalkboard SE","Yuanti SC","YouYuan","幼圆",cursive,sans-serif;
+  box-shadow:0 3px 10px rgba(232,106,146,.35);cursor:pointer}
+.cutesave:active{transform:scale(.95)}
+
 .sws{display:flex;gap:9px;margin-top:6px;flex-wrap:wrap}
 .sws button{width:27px;height:27px;border-radius:50%;border:2px solid rgba(255,255,255,.7);
   box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer}
@@ -1373,8 +1393,8 @@ function openStar(id) {
     (m.text ? '<div class="dttext">' + esc(m.text) + "</div>" : '<div class="dttext" style="color:var(--muted)">这条没有文字</div>') +
     '<div class="field" style="margin-top:20px"><label>给这一天起个名字</label>' +
     '<div class="erow"><input id="dtName" placeholder="比如：第一次见面" maxlength="14" value="' + esc(m.title || "") + '"></div></div>' +
-    '<div class="field"><label>备注日期</label>' +
-    '<div class="erow"><input type="date" id="dtDate" value="' + day + '"><button class="go" id="dtSave" style="flex:0 0 84px;margin:0;padding:11px">保存</button></div></div>' +
+    '<div class="field cutefield"><label>📅 备注日期</label>' +
+    '<div class="erow"><input type="date" id="dtDate" value="' + day + '"><button class="cutesave" id="dtSave">保存♥</button></div></div>' +
     '<div class="field" style="margin-top:18px"><label>颜色 · 会染到星链上的颗星</label>' +
     '<input type="range" class="huebar" id="dtHue" min="0" max="360" step="1" value="' + (m.hue == null ? 38 : m.hue) + '"></div>' +
     '<div class="field"><label>备注颜色</label><div class="sws" id="ncSw">' +
@@ -1612,7 +1632,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V44 · 贴纸</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V45 · 甜</p>';
 
   pane.innerHTML = html;
 
@@ -1828,7 +1848,7 @@ function openAdd() {
       '<input type="file" id="fileIn" accept="image/*" style="display:none">' +
       '<div class="prev" id="prev"></div></div>' +
     '<div class="field"><label>想说的话（可不写）</label><textarea id="textIn" placeholder="今天…"></textarea></div>' +
-    '<div class="field"><label>日期</label><input type="date" id="dateIn" value="' + todayKey() + '"></div>' +
+    '<div class="field cutefield"><label>🗓️ 日期</label><input type="date" id="dateIn" value="' + todayKey() + '"></div>' +
     '<button class="go" id="saveBtn">保存</button>';
 
   sheet.querySelectorAll("[data-type]").forEach((b) => {
