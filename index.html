@@ -916,6 +916,8 @@ async function boot() {
       state.answers = (await Store.getKV("answers")) || {};
       state.todos = (await Store.getKV("todos")) || [];
       state.qa = (await Store.getKV("qa")) || [];
+      const mr = await Store.getKV("myrole");
+      if (mr === "me" || mr === "you") state.myRole = mr;
       state.ansT = (await Store.getKV("ansT")) || {};
       state.setT = (await Store.getKV("setT")) || 0;
     } catch (e) {
@@ -951,6 +953,8 @@ function showErr(msg) {
     document.body.appendChild(d);
   } catch (e) {}
 }
+
+if (!state.myRole) state.myRole = loadRole();
 
 function renderAll() {
   const fns = [renderTimeline, renderChain, renderDays, renderQ, renderList];
@@ -1089,7 +1093,7 @@ const MOODS = ["❤️", "😊", "🥺", "😭", "🌙", "🎉"];
 function cmtsHTML(m) {
   const list = m.comments || [];
   const rows = list.map((c) => {
-    const mine = !c.by || c.by === DEV;
+    const mine = c.role ? c.role === state.myRole : (!c.by || c.by === DEV);
     const who = mine ? (state.settings.me || "我") : (state.settings.you || "宝宝");
     return '<div class="cmt ' + (mine ? "me" : "them") + '"><b>' + esc(who) + "</b>" +
       esc(c.text) + "<i>" + fmtTime(c.ts) + "</i></div>";
@@ -1105,7 +1109,7 @@ function addComment(id, text) {
   const m = state.mem.find((x) => x.id === id);
   if (!m || !text) return;
   if (!m.comments) m.comments = [];
-  m.comments.push({ by: DEV, text: text, ts: Date.now() });
+  m.comments.push({ by: DEV, role: state.myRole, text: text, ts: Date.now() });
   m.updatedAt = Date.now();
   m.dirty = 1;
   if (state.persist) Store.putMem(m).catch(() => {});
@@ -1779,7 +1783,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">…</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V54 · 融</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V55 · 分明</p>';
 
   pane.innerHTML = html;
 
@@ -1885,10 +1889,12 @@ function renderQ() {
     '<div class="foot"><span>' + fmtDay(Date.now()) + '</span><button class="save" id="qaAsk">抛问</button></div></div>';
 
   list.forEach((it) => {
-    const mine = !it.qby || it.qby === DEV;
+    const mine = it.qrole ? it.qrole === state.myRole : (!it.qby || it.qby === DEV);
+    const answeredByMe = it.arole ? it.arole === state.myRole : it.aby === DEV;
     html += '<div class="qcard yh">' +
       '<div class="yh-q">❝ ' + esc(it.q) + ' ❞</div>' +
-      '<div class="yh-who">' + esc(who(it.qby)) + " · " + fmtDay(it.ts) + " " + fmtTime(it.ts) + "</div>";
+      '<div class="yh-who">' + esc(who(it.qby)) + " 问 · " + fmtDay(it.ts) + " " + fmtTime(it.ts) +
+      (mine ? " · 我问的" : " · 对方问的") + "</div>";
     if (it.a) {
       html += '<div class="yh-a"><b>' + esc(who(it.aby)) + " 回：</b>" + esc(it.a) + "</div>";
       if (it.rate) html += '<div class="yh-stamp r' + it.rate + '">' + RATE[it.rate] + "</div>";
@@ -1896,7 +1902,7 @@ function renderQ() {
         [1, 2, 3].map((r) => '<button data-rate="' + it.id + '" data-r="' + r + '">' + RATE[r] + "</button>").join("") +
         "</div>";
       else html += '<div class="yh-wait">等对方评这一答…</div>';
-    } else if (!mine) {
+    } else if (!mine && !it.a) {
       html += '<textarea id="ans-' + it.id + '" placeholder="回话…（好好说）"></textarea>' +
         '<div class="foot"><span></span><button class="save" data-ans="' + it.id + '">回话</button></div>';
     } else {
@@ -1917,7 +1923,7 @@ function renderQ() {
   $("#qaAsk").onclick = () => {
     const v = $("#qaIn").value.trim();
     if (!v) { toast("先写一句"); return; }
-    state.qa.push({ id: "q" + Date.now(), q: v, qby: DEV, ts: Date.now(), a: "", aby: "", ats: 0, rate: 0, ut: Date.now() });
+    state.qa.push({ id: "q" + Date.now(), q: v, qby: DEV, qrole: state.myRole, ts: Date.now(), a: "", aby: "", arole: "", ats: 0, rate: 0, ut: Date.now() });
     saveMeta();
     renderQ();
     toast("抛出去了");
@@ -1930,7 +1936,7 @@ function renderQ() {
       if (!v) { toast("写点回话"); return; }
       const it = state.qa.find((x) => x.id === id);
       if (!it) return;
-      it.a = v; it.aby = DEV; it.ats = Date.now(); it.ut = Date.now();
+      it.a = v; it.aby = DEV; it.arole = state.myRole; it.ats = Date.now(); it.ut = Date.now();
       saveMeta();
       renderQ();
       toast("回过去了");
@@ -2114,6 +2120,19 @@ async function shrink(blob, maxSide, q) {
   return await new Promise((res) => cv.toBlob(res, "image/jpeg", q));
 }
 
+/* 我是哪一方：me / you，只存本机，不参与同步 */
+function loadRole() {
+  try {
+    const r = localStorage.getItem("wm-role");
+    if (r === "me" || r === "you") return r;
+  } catch (e) {}
+  return "me";
+}
+function saveRole(r) {
+  try { localStorage.setItem("wm-role", r); } catch (e) {}
+  if (window.Store) Store.putKV("myrole", r).catch(() => {});
+}
+
 /* 这台设备的身份：用来区分「我」和「对方」 */
 const DEV = (function () {
   try {
@@ -2193,8 +2212,21 @@ function openSettings() {
     "</div></div>" +
     '<p style="font-size:11.5px;line-height:2;color:rgba(var(--ink),.45);margin:16px 0 6px">' +
     'i = 爱，x = 贤。<br>ix 是「爱贤」。</p>' +
+    '<div class="field"><label>我是哪一方（只在这台手机上生效）</label>' +
+    '<div class="chips" id="roleChips">' +
+    '<button class="chip' + (state.myRole !== "you" ? " on" : "") + '" data-role="me">' + esc(state.settings.me || "我") + "</button>" +
+    '<button class="chip' + (state.myRole === "you" ? " on" : "") + '" data-role="you">' + esc(state.settings.you || "宝宝") + "</button>" +
+    "</div></div>" +
     '<button class="go" id="stSave">保存</button>' +
     '<div class="sub"><button id="stClear">清空所有记录</button></div>';
+
+  sheet.querySelectorAll("[data-role]").forEach((b) => {
+    b.onclick = () => {
+      state.myRole = b.dataset.role;
+      saveRole(state.myRole);
+      sheet.querySelectorAll("[data-role]").forEach((x) => x.classList.toggle("on", x === b));
+    };
+  });
 
   $("#stSave").onclick = async () => {
     state.settings = {
