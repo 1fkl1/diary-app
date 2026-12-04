@@ -229,9 +229,9 @@ main::-webkit-scrollbar{display:none}
 
 /* ---------- 星链 3D 空间 ---------- */
 .chainsky{position:relative;height:calc(100dvh - 250px);min-height:380px;margin:8px 0 0;
-  border-radius:22px;overflow:hidden;touch-action:none;
+  border-radius:22px;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;
   background:radial-gradient(120% 80% at 50% 0%,rgba(var(--gold-rgb),.06),transparent 72%)}
-#chainCv{width:100%;height:100%;display:block;cursor:grab}
+#chainCv{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 #chainCv.grab{cursor:grabbing}
 .chainsky .chint{position:absolute;left:0;right:0;bottom:9px;text-align:center;pointer-events:none;
   font-size:10px;letter-spacing:.16em;color:rgba(var(--ink),.26)}
@@ -1174,12 +1174,16 @@ const Chain = (function () {
   }
 
   function resize() {
-    const w = cv.clientWidth, h = cv.clientHeight;
+    let w = cv.clientWidth, h = cv.clientHeight;
+    /* 保底：如果容器没撑开，用窗口尺寸 */
+    if (w < 10) w = window.innerWidth || 360;
+    if (h < 10) h = Math.max(380, (window.innerHeight || 700) - 260);
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     if (w === W && h === H && ratio === dpr) return;
     W = w; H = h; dpr = ratio;
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);
+    console.log("[ix] resize W=" + W + " H=" + H + " dpr=" + dpr);
   }
 
   function mount(canvas, list) {
@@ -1213,6 +1217,87 @@ const Chain = (function () {
   function bind() {
     const pt = (e) => ({ x: e.clientX, y: e.clientY });
 
+    /* ===== 触摸拖动（兼容旧 WebView）===== */
+    let touchId = null;
+    cv.addEventListener("touchstart", function (e) {
+      if (e.touches.length === 1 && !pinch) {
+        var t0 = e.touches[0];
+        touchId = t0.identifier;
+        drag = { start: { x: t0.clientX, y: t0.clientY }, last: { x: t0.clientX, y: t0.clientY }, sx: cam.x, sy: cam.y };
+        moved = 0;
+        vel.x = vel.y = 0;
+        cv.classList.add("grab");
+      }
+    }, { passive: false });
+
+    cv.addEventListener("touchmove", function (e) {
+      if (pinch && e.touches.length === 2) {
+        var d = Math.max(1, Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY));
+        zoomAt(pinch.z * (d / pinch.d), pinch.cx, pinch.cy);
+        e.preventDefault();
+        return;
+      }
+      if (!drag || touchId === null) return;
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === touchId) {
+          var ct = e.changedTouches[i];
+          var dx = ct.clientX - drag.last.x;
+          var dy = ct.clientY - drag.last.y;
+          drag.last = { x: ct.clientX, y: ct.clientY };
+          moved += Math.abs(dx) + Math.abs(dy);
+          cam.x -= dx / cam.zoom;
+          cam.y -= dy / cam.zoom;
+          vel.x = -dx * 0.35;
+          vel.y = -dy * 0.35;
+          e.preventDefault();
+          break;
+        }
+      }
+    }, { passive: false });
+
+    cv.addEventListener("touchend", function (e) {
+      if (pinch) {
+        if (e.touches.length < 2) { pinch = null; pinched = true; }
+        return;
+      }
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === touchId) {
+          touchId = null;
+          cv.classList.remove("grab");
+          if (moved < 10) {
+            /* 点击检测 */
+            var r = cv.getBoundingClientRect();
+            var x = e.changedTouches[i].clientX - r.left;
+            var y = e.changedTouches[i].clientY - r.top;
+            var best = null, bd = 1e9;
+            for (var j = 0; j < shot.length; j++) {
+              var dd = Math.hypot(shot[j].x - x, shot[j].y - y);
+              if (dd < bd) { bd = dd; best = shot[j]; }
+            }
+            if (best && bd < 35) {
+              stop();
+              openStar(best.n.m.id);
+            } else {
+              /* 锚点点击 */
+              for (var k = 0; k < aShot.length; k++) {
+                if (aShot[k].a.n >= 2 && Math.hypot(aShot[k].x - x, aShot[k].y - y) < 35) {
+                  stop();
+                  openDay(aShot[k].a.dayTs);
+                  break;
+                }
+              }
+            }
+          } else {
+            vel.x = Math.max(-14, Math.min(14, vel.x));
+            vel.y = Math.max(-14, Math.min(14, vel.y));
+          }
+          drag = null;
+          break;
+        }
+      }
+    }, { passive: false });
+
+    /* ===== Pointer 事件（桌面端增强）===== */
     cv.addEventListener("pointerdown", (e) => {
       cv.setPointerCapture(e.pointerId);
       cv.classList.add("grab");
@@ -1543,7 +1628,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V28 · 互查</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V29 · 触控</p>';
 
   pane.innerHTML = html;
 
