@@ -236,6 +236,12 @@ main::-webkit-scrollbar{display:none}
 .chainsky .chint{position:absolute;left:0;right:0;bottom:9px;text-align:center;pointer-events:none;
   font-size:10px;letter-spacing:.16em;color:rgba(var(--ink),.26)}
 
+.card .clink{position:absolute;top:12px;right:42px;width:28px;height:28px;border-radius:50%;
+  border:1px solid var(--line2);background:rgba(var(--ink),.04);color:var(--gold);
+  font-size:15px;line-height:26px;text-align:center;cursor:pointer;z-index:2;
+  transition:background .15s}
+.card .clink:active{background:rgba(var(--gold-rgb),.15)}
+
 /* 调色滑块 */
 .huebar,.bribar{-webkit-appearance:none;appearance:none;width:100%;height:12px;border-radius:8px;
   outline:none;margin:4px 0 0}
@@ -815,6 +821,7 @@ function cardHTML(m) {
   return '<article class="card" data-id="' + m.id + '">' +
     '<div class="hd"><span class="tag">' + t + '</span>' +
     '<span class="tm">' + fmtTime(m.ts) + '</span>' +
+    '<button class="clink" data-goto="' + m.id + '" title="在星链中查看">⊕</button>' +
     '<button class="cstar' + (m.star ? " on" : "") + '" data-star="' + m.id + '" style="--hue:' + (m.hue == null ? 38 : m.hue) + '">' +
     (m.star === 2 ? "✦" : m.star === 1 ? "★" : "☆") + "</button>"  +
     '<button class="del" data-del="' + m.id + '" aria-label="删除">×</button></div>' +
@@ -845,6 +852,18 @@ function bindBar() {
       renderTimeline();
     };
   });
+  /* 卡片 → 星链跳转 */
+  wrap.querySelectorAll("[data-goto]").forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      const id = b.dataset.goto;
+      state.view = "chain";
+      renderTimeline();
+      /* 等画布挂载后定位到那颗星 */
+      setTimeout(() => { try { Chain.focusOn(id); } catch (ex) {} }, 120);
+    };
+  });
+
   const inp = $("#qSearch");
   if (inp) {
     inp.oninput = () => {
@@ -868,6 +887,7 @@ function effTime(m) {
 }
 
 function chainHTML(list) {
+  console.log("[ix] chainHTML called, list.length=" + list.length);
   return '<div class="chainsky" id="chainSky">' +
     '<canvas id="chainCv"></canvas>' +
     '<div class="chint">拖动看 · 双指缩放</div>' +
@@ -1163,6 +1183,7 @@ const Chain = (function () {
   }
 
   function mount(canvas, list) {
+    console.log("[ix] Chain.mount, canvas=" + !!canvas + ", list=" + list.length);
     stop();
     cv = canvas;
     ctx = cv.getContext("2d", { alpha: true });
@@ -1294,7 +1315,18 @@ const Chain = (function () {
     });
   }
 
-  return { mount: mount, stop: stop, resume: resume };
+  /* 外部调用：把镜头对准某颗星 */
+  function focusOn(id) {
+    const node = nodes.find((n) => n.m.id === id);
+    if (!node) return;
+    cam.x = node.wx;
+    cam.y = node.wy;
+    cam.zoom = 1.3;
+    vel.x = vel.y = 0;
+    if (!live && cv && cv.isConnected) resume();
+  }
+
+  return { mount: mount, stop: stop, resume: resume, focusOn: focusOn };
 })();
 
 /* ---------- 点一颗星 → 这一天 ---------- */
@@ -1325,7 +1357,7 @@ function openStar(id) {
     '<button id="stLv" class="' + (lv ? "on" : "") + '">' + (lv === 2 ? "✦ 纪念" : lv === 1 ? "★ 重点" : "☆ 普通") + "</button>" +
     '<button id="stCycle">切换重点</button>' +
     "</div>" +
-    '<div class="sub"><button id="stDel">删除这条</button></div>';
+    '<div class="sub"><button id="stDel">删除这条</button><button id="stGoCard" style="margin-left:8px">在卡片中查看</button></div>';
 
   $("#shX").onclick = closeSheet;
 
@@ -1368,6 +1400,17 @@ function openStar(id) {
     toast(m.star === 2 ? "已标为纪念" : m.star === 1 ? "已标为重点" : "已取消标记");
     closeSheet();
     renderAll();
+  };
+
+  $("#stGoCard").onclick = () => {
+    closeSheet();
+    state.view = "card";
+    renderAll();
+    /* 滚动到对应卡片 */
+    setTimeout(() => {
+      const el = document.querySelector('.card[data-mid="' + m.id + '"]');
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
   };
 
   $("#stDel").onclick = async () => {
@@ -1500,7 +1543,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V27 · 缩放</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V28 · 互查</p>';
 
   pane.innerHTML = html;
 
