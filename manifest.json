@@ -1,7 +1,7 @@
 {
-  "name": "我们",
-  "short_name": "我们",
-  "description": "两个人的记录",
+  "name": "ix",
+  "short_name": "ix",
+  "description": "ix · 两个人的记录",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
