@@ -14,10 +14,27 @@
 <title>ix</title>
 <style>
 :root{
-  --bg:#080b16; --panel:#0f1426; --panel2:#141a30;
-  --line:rgba(255,244,226,.10); --line2:rgba(255,244,226,.18);
-  --gold:#f6c76e; --cream:#fff4e6; --muted:rgba(255,244,226,.45);
+  /* 花嫁：香槟白 · 裸粉 · 淡金 */
+  --ink:58,44,52;
+  --gold-rgb:176,124,66;
+  --bg-rgb:251,245,241;
+  --panel2-rgb:253,247,243;
+  --bg:#fbf5f1; --panel:#fffdfb; --panel2:#fdf7f3;
+  --line:rgba(var(--ink),.10); --line2:rgba(var(--ink),.18);
+  --gold:#b07c42; --cream:#3a2c33; --muted:rgba(var(--ink),.45);
+  --glow1:rgba(226,168,126,.28); --glow2:rgba(230,152,174,.22); --vig:rgba(126,92,96,.13);
   --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+/* 夜：原来的深蓝黑 */
+body[data-theme="night"]{
+  --ink:255,244,226;
+  --gold-rgb:246,199,110;
+  --bg-rgb:8,11,22;
+  --panel2-rgb:20,26,48;
+  --bg:#080b16; --panel:#0f1426; --panel2:#141a30;
+  --line:rgba(var(--ink),.10); --line2:rgba(var(--ink),.18);
+  --gold:#f6c76e; --cream:#fff4e6; --muted:rgba(var(--ink),.45);
+  --glow1:rgba(var(--gold-rgb),.11); --glow2:rgba(120,90,200,.13); --vig:rgba(0,0,0,.42);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
@@ -29,9 +46,9 @@ body{
 body::before{
   content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
   background:
-    radial-gradient(70% 45% at 50% 0%,rgba(246,199,110,.11),transparent 70%),
-    radial-gradient(60% 40% at 88% 96%,rgba(120,90,200,.13),transparent 72%),
-    radial-gradient(150% 110% at 50% 42%,transparent 52%,rgba(0,0,0,.42) 100%);
+    radial-gradient(70% 45% at 50% 0%,var(--glow1),transparent 70%),
+    radial-gradient(60% 40% at 88% 96%,var(--glow2),transparent 72%),
+    radial-gradient(150% 110% at 50% 42%,transparent 52%,var(--vig) 100%);
 }
 /* 细颗粒：48x48 噪点平铺，纯 alpha 叠加，不用混合模式，几乎不耗性能 */
 body::after{
@@ -49,7 +66,7 @@ input,textarea,select{font:inherit;color:inherit}
   position:fixed; top:0; left:0; right:0; z-index:20;
   padding:calc(var(--safe-t) + 14px) 20px 12px;
   display:flex; align-items:center; gap:12px;
-  background:linear-gradient(180deg,rgba(8,11,22,.96),rgba(8,11,22,.72) 70%,transparent);
+  background:linear-gradient(180deg,rgba(var(--bg-rgb),.96),rgba(var(--bg-rgb),.72) 70%,transparent);
   backdrop-filter:saturate(1.2);
 }
 .top .brand{font-size:17px;font-weight:800;letter-spacing:.22em}
@@ -83,38 +100,46 @@ main::-webkit-scrollbar{display:none}
 .card .hd{display:flex;align-items:center;gap:9px;padding:12px 14px 10px}
 .card .tag{
   font-size:9.5px; letter-spacing:.16em; color:var(--gold);
-  border:1px solid rgba(246,199,110,.32); border-radius:999px; padding:2px 8px;
+  border:1px solid rgba(var(--gold-rgb),.32); border-radius:999px; padding:2px 8px;
 }
 .card .tm{font-size:10.5px;color:var(--muted);letter-spacing:.06em}
-.card .del{margin-left:auto;color:rgba(255,244,226,.3);font-size:17px;line-height:1;padding:2px 6px}
+.card .del{margin-left:auto;color:rgba(var(--ink),.3);font-size:17px;line-height:1;padding:2px 6px}
 .card .del:active{color:#ff8fa8}
-.card img{display:block;width:100%;height:auto;max-height:32vh;object-fit:cover;object-position:center;background:#0b0f1e;cursor:zoom-in}
+.card img{display:block;width:100%;height:auto;max-height:32vh;object-fit:cover;object-position:center;background:var(--panel2);cursor:zoom-in}
 /* ---------- 交互反馈 ---------- */
 .hero-day,.cd,.stat,.rowbtn,.grid2 > *{position:relative;overflow:hidden;
   transition:transform .15s ease,background .22s ease,border-color .22s ease;
   -webkit-user-select:none;user-select:none}
 .hero-day:active,.cd:active,.stat:active,.rowbtn:active,.grid2 > *:active{transform:scale(.974)}
-.stat:active,.rowbtn:active{background:rgba(246,199,110,.07);border-color:rgba(246,199,110,.30)}
+.stat:active,.rowbtn:active{background:rgba(var(--gold-rgb),.07);border-color:rgba(var(--gold-rgb),.30)}
 .ripple{position:absolute;border-radius:50%;pointer-events:none;z-index:3;
-  background:radial-gradient(circle,rgba(246,199,110,.42) 0%,rgba(246,199,110,.12) 45%,rgba(246,199,110,0) 72%);
+  background:radial-gradient(circle,rgba(var(--gold-rgb),.42) 0%,rgba(var(--gold-rgb),.12) 45%,rgba(var(--gold-rgb),0) 72%);
   transform:scale(.2);opacity:.9;animation:rip .6s cubic-bezier(.2,.7,.3,1) forwards}
 @keyframes rip{to{transform:scale(1.15);opacity:0}}
 .fxp{position:fixed;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;z-index:95;
   pointer-events:none;background:#f6c76e;
-  box-shadow:0 0 10px 2px rgba(246,199,110,.65);
+  box-shadow:0 0 10px 2px rgba(var(--gold-rgb),.65);
   animation-name:fxOut;animation-timing-function:cubic-bezier(.2,.7,.3,1);animation-fill-mode:forwards}
 @keyframes fxOut{
   from{transform:translate(0,0) scale(1);opacity:1}
   to{transform:translate(var(--dx),var(--dy)) scale(.15);opacity:0}
 }
 .flash{animation:flashUp .7s ease}
-@keyframes flashUp{0%{box-shadow:0 0 0 0 rgba(246,199,110,.55)}100%{box-shadow:0 0 0 16px rgba(246,199,110,0)}}
+.sub button.on{background:rgba(var(--gold-rgb),.16);border-color:rgba(var(--gold-rgb),.48);color:var(--gold)}
+@keyframes flashUp{0%{box-shadow:0 0 0 0 rgba(var(--gold-rgb),.55)}100%{box-shadow:0 0 0 16px rgba(var(--gold-rgb),0)}}
 /* ---------- 背景流星 ---------- */
 #sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .mt{position:absolute;will-change:transform,opacity}
+#sky{mix-blend-mode:multiply}
 .mt i{position:absolute;left:calc(-1 * var(--len));top:-1px;width:var(--len);height:2px;border-radius:2px;
-  background:linear-gradient(90deg,rgba(255,255,255,0) 0%,hsl(var(--h) 92% 66% / .55) 55%,hsl(var(--h) 96% 82% / .95) 100%)}
+  background:linear-gradient(90deg,rgba(255,255,255,0) 0%,hsl(var(--h) 72% 54% / .40) 55%,hsl(var(--h) 80% 44% / .90) 100%)}
 .mt b{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;
+  background:hsl(var(--h) 82% 42%);
+  box-shadow:0 0 8px 1px hsl(var(--h) 78% 48% / .38)}
+body[data-theme="night"] #sky{mix-blend-mode:normal}
+body[data-theme="night"] .mt i{
+  background:linear-gradient(90deg,rgba(255,255,255,0) 0%,hsl(var(--h) 92% 66% / .55) 55%,hsl(var(--h) 96% 82% / .95) 100%)}
+body[data-theme="night"] .mt b{
   background:hsl(var(--h) 96% 88%);
   box-shadow:0 0 9px 2px hsl(var(--h) 96% 68% / .55),0 0 22px 6px hsl(var(--h) 96% 62% / .22)}
 /* ---------- 看图 ---------- */
@@ -124,21 +149,21 @@ main::-webkit-scrollbar{display:none}
 .viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;
   box-shadow:0 20px 70px rgba(0,0,0,.6)}
 .viewer .hint{position:fixed;bottom:calc(26px + env(safe-area-inset-bottom,0px));left:0;right:0;
-  text-align:center;font-size:11px;letter-spacing:.16em;color:rgba(255,244,226,.4)}
+  text-align:center;font-size:11px;letter-spacing:.16em;color:rgba(var(--ink),.4)}
 .card .ph2{display:grid;grid-template-columns:1fr 1fr;gap:2px}
 .card .ph2 img{aspect-ratio:1/1;object-fit:cover}
-.card .body{padding:12px 15px 15px;font-size:14.5px;line-height:1.85;white-space:pre-wrap;word-break:break-word;color:rgba(255,244,226,.88)}
+.card .body{padding:12px 15px 15px;font-size:14.5px;line-height:1.85;white-space:pre-wrap;word-break:break-word;color:rgba(var(--ink),.88)}
 .card .body:empty{display:none}
 
 .empty{
   padding:70px 20px; text-align:center; color:var(--muted); font-size:13px; line-height:2.1;
 }
-.empty b{display:block;font-size:15px;color:rgba(255,244,226,.72);margin-bottom:8px;font-weight:600;letter-spacing:.06em}
+.empty b{display:block;font-size:15px;color:rgba(var(--ink),.72);margin-bottom:8px;font-weight:600;letter-spacing:.06em}
 
 /* ---------- 日子 ---------- */
 .hero-day{
-  border:1px solid rgba(246,199,110,.22); border-radius:24px; padding:30px 24px 26px;
-  background:radial-gradient(420px 240px at 50% -10%,rgba(246,199,110,.13),transparent 70%),var(--panel);
+  border:1px solid rgba(var(--gold-rgb),.22); border-radius:24px; padding:30px 24px 26px;
+  background:radial-gradient(420px 240px at 50% -10%,rgba(var(--gold-rgb),.13),transparent 70%),var(--panel);
   text-align:center; margin-bottom:14px;
 }
 .hero-day .k{font-size:10px;letter-spacing:.34em;color:var(--muted)}
@@ -146,9 +171,9 @@ main::-webkit-scrollbar{display:none}
   font-size:66px; font-weight:800; line-height:1.05; letter-spacing:-.02em;
   color:var(--gold); margin:10px 0 2px;
   font-variant-numeric:tabular-nums;
-  text-shadow:0 0 46px rgba(246,199,110,.34);
+  text-shadow:0 0 46px rgba(var(--gold-rgb),.34);
 }
-.hero-day .n small{font-size:15px;font-weight:600;letter-spacing:.2em;margin-left:8px;color:rgba(246,199,110,.75)}
+.hero-day .n small{font-size:15px;font-weight:600;letter-spacing:.2em;margin-left:8px;color:rgba(var(--gold-rgb),.75)}
 .hero-day .since{font-size:11.5px;color:var(--muted);letter-spacing:.1em}
 
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:14px}
@@ -178,8 +203,8 @@ main::-webkit-scrollbar{display:none}
 
 /* ---------- 每日一问 ---------- */
 .qcard{
-  border:1px solid rgba(246,199,110,.2); border-radius:22px; padding:26px 22px 20px;
-  background:radial-gradient(360px 200px at 100% 0,rgba(246,199,110,.1),transparent 62%),var(--panel);
+  border:1px solid rgba(var(--gold-rgb),.2); border-radius:22px; padding:26px 22px 20px;
+  background:radial-gradient(360px 200px at 100% 0,rgba(var(--gold-rgb),.1),transparent 62%),var(--panel);
   margin-bottom:16px;
 }
 .qcard .k{font-size:9.5px;letter-spacing:.32em;color:var(--gold);margin-bottom:12px}
@@ -189,7 +214,7 @@ main::-webkit-scrollbar{display:none}
   border:1px solid var(--line2); background:rgba(255,255,255,.04); resize:none;
   font-size:14.5px; line-height:1.8; outline:none;
 }
-.qcard textarea:focus{border-color:rgba(246,199,110,.5)}
+.qcard textarea:focus{border-color:rgba(var(--gold-rgb),.5)}
 .qcard .foot{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:11.5px;color:var(--muted)}
 .qcard .save{margin-left:auto;padding:9px 20px;border-radius:999px;font-size:12.5px;font-weight:700;
   color:#2a1606;background:linear-gradient(135deg,#ffe6b0,#f6c76e 48%,#e8a33d)}
@@ -197,7 +222,7 @@ main::-webkit-scrollbar{display:none}
 
 .ans{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:14px 16px;margin-bottom:10px}
 .ans .d{font-size:10px;letter-spacing:.2em;color:var(--muted);margin-bottom:6px}
-.ans .q{font-size:12.5px;color:rgba(255,244,226,.6);margin-bottom:8px}
+.ans .q{font-size:12.5px;color:rgba(var(--ink),.6);margin-bottom:8px}
 .ans .a{font-size:14px;line-height:1.8;white-space:pre-wrap}
 
 /* ---------- 清单 ---------- */
@@ -206,22 +231,22 @@ main::-webkit-scrollbar{display:none}
   border:1px solid var(--line);background:var(--panel);margin-bottom:9px;
 }
 .todo .box{
-  flex:none;width:21px;height:21px;margin-top:2px;border-radius:7px;border:1.5px solid rgba(255,244,226,.28);
+  flex:none;width:21px;height:21px;margin-top:2px;border-radius:7px;border:1.5px solid rgba(var(--ink),.28);
   display:grid;place-items:center;font-size:12px;color:#2a1606;
 }
 .todo.done .box{background:var(--gold);border-color:var(--gold)}
 .todo .tx{flex:1;font-size:14.5px;line-height:1.65;word-break:break-word}
-.todo.done .tx{color:rgba(255,244,226,.36);text-decoration:line-through}
-.todo .del{color:rgba(255,244,226,.25);font-size:17px;padding:0 2px}
+.todo.done .tx{color:rgba(var(--ink),.36);text-decoration:line-through}
+.todo .del{color:rgba(var(--ink),.25);font-size:17px;padding:0 2px}
 .addbar{display:flex;gap:9px;margin-bottom:16px}
 .addbar input{
   flex:1;padding:14px 16px;border-radius:14px;border:1px solid var(--line2);
   background:var(--panel);outline:none;font-size:14.5px;
 }
-.addbar input:focus{border-color:rgba(246,199,110,.5)}
+.addbar input:focus{border-color:rgba(var(--gold-rgb),.5)}
 .addbar button{
-  flex:none;padding:0 20px;border-radius:14px;border:1px solid rgba(246,199,110,.36);
-  background:rgba(246,199,110,.1);color:var(--gold);font-size:13px;font-weight:600;
+  flex:none;padding:0 20px;border-radius:14px;border:1px solid rgba(var(--gold-rgb),.36);
+  background:rgba(var(--gold-rgb),.1);color:var(--gold);font-size:13px;font-weight:600;
 }
 .prog{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:11.5px;color:var(--muted)}
 .prog .bar{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
@@ -232,12 +257,12 @@ nav.tabs{
   position:fixed;bottom:0;left:0;right:0;z-index:30;
   display:grid;grid-template-columns:repeat(4,1fr);
   padding:8px 8px calc(8px + var(--safe-b));
-  background:linear-gradient(0deg,rgba(8,11,22,.99),rgba(8,11,22,.9) 62%,transparent);
-  border-top:1px solid rgba(255,244,226,.06);
+  background:linear-gradient(0deg,rgba(var(--bg-rgb),.99),rgba(var(--bg-rgb),.9) 62%,transparent);
+  border-top:1px solid rgba(var(--ink),.06);
 }
 nav.tabs button{
   display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 6px;
-  color:rgba(255,244,226,.38);font-size:10.5px;letter-spacing:.1em;transition:color .2s;
+  color:rgba(var(--ink),.38);font-size:10.5px;letter-spacing:.1em;transition:color .2s;
 }
 nav.tabs button .i{font-size:17px;line-height:1}
 nav.tabs button.on{color:var(--gold)}
@@ -265,7 +290,7 @@ nav.tabs button.on{color:var(--gold)}
 .sheet{
   width:100%;max-height:88vh;overflow-y:auto;
   background:var(--panel);border-radius:26px 26px 0 0;
-  border-top:1px solid rgba(246,199,110,.2);
+  border-top:1px solid rgba(var(--gold-rgb),.2);
   padding:22px 20px calc(24px + var(--safe-b));
   transform:translateY(100%);transition:transform .34s cubic-bezier(.2,.9,.25,1);
 }
@@ -278,20 +303,20 @@ nav.tabs button.on{color:var(--gold)}
   width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--line2);
   background:rgba(255,255,255,.04);outline:none;font-size:14.5px;
 }
-.field input:focus,.field textarea:focus{border-color:rgba(246,199,110,.5)}
+.field input:focus,.field textarea:focus{border-color:rgba(var(--gold-rgb),.5)}
 .field textarea{resize:none;min-height:84px;line-height:1.8}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{
   padding:8px 15px;border-radius:999px;border:1px solid var(--line2);
   font-size:12.5px;color:var(--muted);
 }
-.chip.on{border-color:rgba(246,199,110,.6);background:rgba(246,199,110,.12);color:var(--gold)}
+.chip.on{border-color:rgba(var(--gold-rgb),.6);background:rgba(var(--gold-rgb),.12);color:var(--gold)}
 .pick{
   display:flex;align-items:center;justify-content:center;gap:9px;
-  padding:26px;border-radius:14px;border:1px dashed rgba(255,244,226,.22);
+  padding:26px;border-radius:14px;border:1px dashed rgba(var(--ink),.22);
   color:var(--muted);font-size:13px;
 }
-.pick.has{border-style:solid;border-color:rgba(246,199,110,.4);color:var(--gold)}
+.pick.has{border-style:solid;border-color:rgba(var(--gold-rgb),.4);color:var(--gold)}
 .prev{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 .prev img{width:64px;height:64px;object-fit:cover;border-radius:10px}
 .sheet .go{
@@ -307,7 +332,7 @@ nav.tabs button.on{color:var(--gold)}
 .toast{
   position:fixed;left:50%;bottom:calc(110px + var(--safe-b));z-index:60;
   transform:translate(-50%,10px);padding:10px 18px;border-radius:999px;
-  background:rgba(20,26,48,.96);border:1px solid rgba(246,199,110,.3);
+  background:rgba(var(--panel2-rgb),.96);border:1px solid rgba(var(--gold-rgb),.3);
   color:var(--gold);font-size:12px;letter-spacing:.05em;
   opacity:0;pointer-events:none;visibility:hidden;transition:.3s;
 }
@@ -554,6 +579,7 @@ async function boot() {
     }
   }
   state.mem.sort((a, b) => b.ts - a.ts);
+  applyTheme();
   renderAll();
   if (window.Sync) Sync.init();
 }
@@ -564,6 +590,13 @@ function renderAll() {
   renderQ();
   renderList();
   syncFAB();
+}
+
+function applyTheme() {
+  const th = state.settings && state.settings.theme === "night" ? "night" : "day";
+  if (document.body.dataset.theme !== th) document.body.dataset.theme = th;
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute("content", th === "night" ? "#080b16" : "#fbf5f1");
 }
 
 function saveMeta() {
@@ -673,7 +706,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnExport"><span class="t">⬇ 导出备份</span><span class="d">存成文件，换手机不丢</span></button>';
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(255,244,226,.20);margin:20px 0 0">V13 · 流星</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V14 · 花嫁</p>';
 
   pane.innerHTML = html;
 
@@ -1013,6 +1046,10 @@ function openSettings() {
     '<div class="field"><label>下次见面</label><input type="date" id="stNext" value="' + (s.next || todayKey()) + '"></div>' +
     '<div class="field"><label>你的称呼</label><input type="text" id="stMe" value="' + esc(s.me) + '" maxlength="8"></div>' +
     '<div class="field"><label>TA 的称呼</label><input type="text" id="stYou" value="' + esc(s.you) + '" maxlength="8"></div>' +
+    '<div class="field"><label>背景</label><div class="sub" style="margin-top:2px">' +
+    '<button id="stDay" class="' + (s.theme === "night" ? "" : "on") + '">花嫁</button>' +
+    '<button id="stNight" class="' + (s.theme === "night" ? "on" : "") + '">夜</button>' +
+    "</div></div>" +
     '<button class="go" id="stSave">保存</button>' +
     '<div class="sub"><button id="stClear">清空所有记录</button></div>';
 
@@ -1021,7 +1058,8 @@ function openSettings() {
       start: $("#stStart").value,
       next: $("#stNext").value,
       me: $("#stMe").value.trim() || "我",
-      you: $("#stYou").value.trim() || "宝宝"
+      you: $("#stYou").value.trim() || "宝宝",
+      theme: state.settings.theme || "day"
     };
     state.setT = Date.now();
     saveMeta();
@@ -1029,6 +1067,16 @@ function openSettings() {
     toast("已设置");
     renderAll();
   };
+
+  const setTheme = (v) => {
+    state.settings.theme = v;
+    state.setT = Date.now();
+    saveMeta();
+    applyTheme();
+    openSettings();
+  };
+  $("#stDay").onclick = () => setTheme("day");
+  $("#stNight").onclick = () => setTheme("night");
 
   $("#stClear").onclick = async () => {
     if (!confirm("确定清空所有记录？照片也会一起删掉，不能恢复。")) return;
@@ -1565,10 +1613,10 @@ function openSync() {
     '<div id="syKeyBox" style="display:none;margin-top:10px">' +
     '<textarea id="syKeyUrl" readonly style="font-size:10.5px;height:74px"></textarea>' +
     '<button class="go" id="syKeyGo" style="margin-top:8px">立刻用这个链接打开</button>' +
-    '<p style="font-size:11px;line-height:1.8;color:rgba(255,244,226,.40);margin:8px 0 0">' +
+    '<p style="font-size:11px;line-height:1.8;color:rgba(var(--ink),.40);margin:8px 0 0">' +
     "把这个链接存成书签或主屏幕图标，以后点它就不用再输令牌。链接里带着你的令牌，别发给别人。</p>" +
     "</div>" +
-    '<p style="font-size:11.5px;line-height:1.9;color:rgba(255,244,226,.45);margin:14px 0 0">' +
+    '<p style="font-size:11.5px;line-height:1.9;color:rgba(var(--ink),.45);margin:14px 0 0">' +
     "状态：" + (Sync.errors() ? esc(Sync.errors()) : (s.token ? "已配置" : "未配置")) +
     "<br>本地存储：" + (Sync.storageOK() ? "正常" : "失效（每次都要重填）") +
     "<br>运行环境：" + (/; wv\)/.test(navigator.userAgent) ? "应用内" : "浏览器") +
