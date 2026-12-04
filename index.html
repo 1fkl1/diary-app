@@ -861,7 +861,7 @@ function bindChain(pane, list) {
    星星数量再多也只画一屏内的，帧率稳
    ========================================================== */
 const Chain = (function () {
-  let cv = null, ctx = null, items = [], nodes = [], shot = [];
+  let cv = null, ctx = null, items = [], nodes = [], anchors = [], shot = [], aShot = [];
   let W = 0, H = 0, dpr = 1, live = false, raf = 0, lastT = 0;
   const cam = { x: 0, y: 0, zoom: 1 };
   const vel = { x: 0, y: 0 };
@@ -870,9 +870,8 @@ const Chain = (function () {
 
   const FOCAL = 620, Z0 = 600, GAP = 96, AMP = 170, ZAMP = 90, TOP = 46;
 
-  /* 一次性预渲染光晕贴图，之后只 drawImage，省掉每帧建渐变 */
-  function sprite(hue, lv) {
-    const key = hue + "|" + lv;
+  function sprite(hue) {
+    const key = "s" + hue;
     if (sprites[key]) return sprites[key];
     const S = 128;
     const c = document.createElement("canvas");
@@ -892,41 +891,75 @@ const Chain = (function () {
     return c;
   }
 
+  function dayKeyOf(t) {
+    const d = new Date(t);
+    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  }
+
+  /* 同一天的记录收进一个「星座」，日子本身是锚点 */
   function layout(list) {
     items = list.slice().sort((a, b) => effTime(b) - effTime(a));
     nodes = [];
-    let y = 0;
-    items.forEach((m, i) => {
-      if (i) {
-        const gap = Math.max(1, Math.round(Math.abs(effTime(items[i - 1]) - effTime(m)) / 86400000));
-        y += (0.66 + Math.log2(1 + gap) * 0.11) * GAP;
-      }
-      const a = i * 0.55;
-      nodes.push({
-        m: m,
-        lv: Math.min(2, m.star || 0),
-        hue: m.hue == null ? 38 : m.hue,
-        bri: (m.bri == null ? 100 : m.bri) / 100,
-        wx: Math.cos(a) * AMP,
-        wz: Math.sin(a) * ZAMP,
-        wy: y,
-        tw: i * 0.9,
-      });
+    anchors = [];
+    const groups = [];
+    items.forEach((m) => {
+      const ts = effTime(m);
+      const k = dayKeyOf(ts);
+      const g = groups[groups.length - 1];
+      if (g && g.key === k) g.list.push(m);
+      else groups.push({ key: k, dayTs: ts, list: [m] });
     });
+
+    let y = 0;
+    groups.forEach((g, gi) => {
+      if (gi) {
+        const gap = Math.max(1, Math.round(Math.abs(groups[gi - 1].dayTs - g.dayTs) / 86400000));
+        y += (0.62 + Math.log2(1 + gap) * 0.11) * GAP;
+      }
+      const a = gi * 0.55;
+      const ax = Math.cos(a) * AMP;
+      const az = Math.sin(a) * ZAMP;
+      const anchor = { key: g.key, dayTs: g.dayTs, wx: ax, wy: y, wz: az, n: g.list.length };
+      anchors.push(anchor);
+
+      const n = g.list.length;
+      if (n === 1) {
+        const m = g.list[0];
+        nodes.push({
+          m: m, anchor: anchor, main: true,
+          lv: Math.min(2, m.star || 0),
+          hue: m.hue == null ? 38 : m.hue,
+          bri: (m.bri == null ? 100 : m.bri) / 100,
+          wx: ax, wy: y, wz: az, tw: gi * 0.9,
+        });
+      } else {
+        const R = 24 + 11 * Math.log2(n + 1);
+        g.list.forEach((m, k) => {
+          const ang = -1.95 + (k / Math.max(1, n - 1)) * 3.9;
+          const rr = R * (0.82 + 0.18 * ((k % 2) ? 1 : -1));
+          nodes.push({
+            m: m, anchor: anchor, main: false,
+            lv: Math.min(2, m.star || 0),
+            hue: m.hue == null ? 38 : m.hue,
+            bri: (m.bri == null ? 100 : m.bri) / 100,
+            wx: ax + Math.cos(ang) * rr,
+            wy: y + Math.sin(ang) * rr * 0.88,
+            wz: az + Math.sin(ang * 1.3) * 32,
+            tw: gi * 0.9 + k * 0.7,
+          });
+        });
+      }
+    });
+
     cam.x = 0;
     cam.y = 0;
     cam.zoom = 1;
     vel.x = vel.y = 0;
   }
 
-  function place(n) {
-    const zz = Z0 + n.wz;
-    const s = (FOCAL / zz) * cam.zoom;
-    return {
-      x: W / 2 + (n.wx - cam.x) * s,
-      y: TOP + (n.wy - cam.y) * s,
-      s: s,
-    };
+  function proj(wx, wy, wz) {
+    const s = (FOCAL / (Z0 + wz)) * cam.zoom;
+    return { x: W / 2 + (wx - cam.x) * s, y: TOP + (wy - cam.y) * s, s: s };
   }
 
   function draw(now) {
@@ -935,13 +968,18 @@ const Chain = (function () {
     ctx.clearRect(0, 0, W, H);
 
     const night = document.body.dataset.theme === "night";
+
+    aShot = anchors.map((a) => {
+      const p = proj(a.wx, a.wy, a.wz);
+      return { a: a, x: p.x, y: p.y, s: p.s };
+    });
     shot = nodes.map((n) => {
-      const p = place(n);
+      const p = proj(n.wx, n.wy, n.wz);
       return { n: n, x: p.x, y: p.y, s: p.s };
     });
 
-    /* 连线 */
-    if (shot.length > 1) {
+    /* 主线：串起来的是「日子」，不是每条记录 */
+    if (aShot.length > 1) {
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, night ? "rgba(255,208,122,.34)" : "rgba(217,154,53,.40)");
       g.addColorStop(0.5, night ? "rgba(255,168,200,.26)" : "rgba(240,140,170,.30)");
@@ -949,39 +987,69 @@ const Chain = (function () {
       ctx.strokeStyle = g;
       ctx.lineWidth = 1.1;
       ctx.beginPath();
-      for (let i = 0; i < shot.length; i++) {
-        const a = shot[i];
+      for (let i = 0; i < aShot.length; i++) {
+        const a = aShot[i];
         if (i === 0) ctx.moveTo(a.x, a.y);
         else {
-          const b = shot[i - 1];
+          const b = aShot[i - 1];
           ctx.bezierCurveTo(a.x, (a.y + b.y) / 2, b.x, (a.y + b.y) / 2, b.x, b.y);
         }
       }
       ctx.stroke();
     }
 
-    /* 星星 */
+    /* 一天多条的：从锚点拉细线到每一颗 */
+    aShot.forEach((ap) => {
+      if (ap.a.n < 2) return;
+      ctx.strokeStyle = night ? "rgba(255,208,122,.20)" : "rgba(200,130,150,.22)";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      for (const p of shot) {
+        if (p.n.anchor !== ap.a) continue;
+        ctx.moveTo(ap.x, ap.y);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    });
+
+    /* 锚点小环 + 当天的日期 */
+    aShot.forEach((ap) => {
+      if (ap.a.n < 2) return;
+      ctx.globalAlpha = 0.5 * Math.min(1, ap.s);
+      ctx.strokeStyle = night ? "rgba(255,244,226,.55)" : "rgba(58,44,52,.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(ap.x, ap.y, 3.4, 0, 6.2832);
+      ctx.stroke();
+      ctx.globalAlpha = 0.62 * Math.min(1, ap.s);
+      ctx.font = "400 9.5px -apple-system,'PingFang SC',sans-serif";
+      ctx.fillStyle = night ? "rgba(255,244,226,.5)" : "rgba(58,44,52,.42)";
+      ctx.textBaseline = "middle";
+      const d = new Date(ap.a.dayTs);
+      const label = (d.getMonth() + 1) + "." + d.getDate() + " · " + ap.a.n + " 条";
+      ctx.fillText(label, ap.x - 52, ap.y + 13);
+    });
+
+    /* 星 */
     for (const p of shot) {
-      if (p.x < -120 || p.x > W + 120 || p.y < -80 || p.y > H + 80) continue;
+      if (p.x < -140 || p.x > W + 140 || p.y < -90 || p.y > H + 90) continue;
       const n = p.n;
       const tw = 0.86 + 0.14 * Math.sin(now / 620 + n.tw);
-      const base = (2.2 + n.lv * 2.4) * n.bri;
+      const scale = n.main ? 1 : 0.82;
+      const base = (2.2 + n.lv * 2.4) * n.bri * scale;
       const r = base * p.s * (n.lv === 2 ? 1.6 : 1);
       const alpha = Math.min(1, 0.45 + 0.55 * p.s) * tw;
 
       ctx.globalAlpha = alpha;
-      const sp = sprite(n.hue, n.lv);
       const R = r * (n.lv === 2 ? 6.2 : n.lv === 1 ? 5.0 : 3.6);
-      ctx.drawImage(sp, p.x - R, p.y - R, R * 2, R * 2);
+      ctx.drawImage(sprite(n.hue), p.x - R, p.y - R, R * 2, R * 2);
 
-      /* 核心 */
       ctx.globalAlpha = Math.min(1, alpha + 0.1);
       ctx.fillStyle = n.lv === 0 ? "hsla(" + n.hue + ",80%,72%,.95)" : "#fff";
       ctx.beginPath();
       ctx.arc(p.x, p.y, Math.max(1.1, r * 0.42), 0, 6.2832);
       ctx.fill();
 
-      /* 纪念级：十字星芒 */
       if (n.lv === 2) {
         const L = r * 6.4 * tw;
         ctx.globalAlpha = 0.55 * alpha;
@@ -993,10 +1061,9 @@ const Chain = (function () {
         ctx.stroke();
       }
 
-      /* 名字 */
       const title = n.m.title;
       if (title) {
-        const fs = (n.lv === 2 ? 15 : 13) * Math.max(0.86, Math.min(1.1, p.s));
+        const fs = (n.lv === 2 ? 15 : 13) * Math.max(0.82, Math.min(1.08, p.s));
         ctx.globalAlpha = Math.min(1, alpha + 0.12);
         ctx.font = "600 " + fs.toFixed(1) + "px -apple-system,'PingFang SC','Microsoft YaHei',sans-serif";
         ctx.textBaseline = "middle";
@@ -1030,9 +1097,9 @@ const Chain = (function () {
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    if (now - lastT < 28) return;   /* 约 35fps，省电 */
+    if (now - lastT < 28) return;
     lastT = now;
-    if (!cv || !cv.offsetParent) return;   /* 切到别的页就不画 */
+    if (!cv || !cv.offsetParent) return;
     resize();
     step();
     draw(now);
@@ -1067,7 +1134,6 @@ const Chain = (function () {
     pinch = null;
   }
 
-  /* 关了详情页回到星链：不清画布，原地继续 */
   function resume() {
     if (live || !cv || !ctx || !cv.isConnected) return;
     resize();
@@ -1103,13 +1169,17 @@ const Chain = (function () {
       cv.classList.remove("grab");
       if (drag) {
         if (moved < 8) {
-          /* 没拖动 → 当成点击，找最近的一颗星 */
-          let best = null, bd = 1e9;
           const r = cv.getBoundingClientRect();
           const x = e.clientX - r.left, y = e.clientY - r.top;
+          let best = null, bd = 1e9;
           for (const p of shot) {
             const d = Math.hypot(p.x - x, p.y - y);
             if (d < bd) { bd = d; best = p; }
+          }
+          for (const ap of aShot) {
+            if (ap.a.n < 2) continue;
+            const d = Math.hypot(ap.x - x, ap.y - y);
+            if (d < bd) { bd = d; best = null; }
           }
           if (best && bd < 30) {
             const id = best.n.m.id;
@@ -1117,6 +1187,17 @@ const Chain = (function () {
             stop();
             openStar(id);
             return;
+          }
+          if (!best && bd < 26) {
+            /* 点到「一天多条」的锚点：打开那天最新的一条 */
+            const ap = aShot.find((a) => a.a.n >= 2 && Math.hypot(a.x - x, a.y - y) < 26);
+            if (ap) {
+              const first = nodes.find((n) => n.anchor === ap.a);
+              drag = null;
+              stop();
+              if (first) openStar(first.m.id);
+              return;
+            }
           }
         } else {
           vel.x = Math.max(-14, Math.min(14, vel.x));
@@ -1128,7 +1209,6 @@ const Chain = (function () {
     cv.addEventListener("pointerup", up);
     cv.addEventListener("pointercancel", up);
 
-    /* 双指缩放 */
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     cv.addEventListener("touchstart", (e) => {
       if (e.touches.length === 2) {
@@ -1144,7 +1224,6 @@ const Chain = (function () {
     }, { passive: true });
     cv.addEventListener("touchend", () => { pinch = null; }, { passive: true });
 
-    /* 桌面滚轮 */
     cv.addEventListener("wheel", (e) => {
       e.preventDefault();
       cam.zoom = Math.max(0.45, Math.min(2.6, cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
@@ -1292,7 +1371,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V24 · 星河</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V25 · 星座</p>';
 
   pane.innerHTML = html;
 
