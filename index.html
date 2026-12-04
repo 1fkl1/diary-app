@@ -1312,72 +1312,50 @@ const Chain = (function () {
       ctx.beginPath();
       ctx.arc(ap.x, ap.y, 3.4, 0, 6.2832);
       ctx.stroke();
-      ctx.globalAlpha = 0.62 * Math.min(1, ap.s);
-      ctx.font = "400 9.5px -apple-system,'PingFang SC',sans-serif";
-      ctx.fillStyle = night ? "rgba(255,244,226,.5)" : "rgba(58,44,52,.42)";
-      ctx.textBaseline = "middle";
-      const d = new Date(ap.a.dayTs);
-      const label = (d.getMonth() + 1) + "." + d.getDate() + " · " + ap.a.n + " 条";
-      ctx.fillText(label, ap.x - 52, ap.y + 13);
     });
 
-    /* 一个星座里只留最亮那颗的名字，免得挤成一团 */
-    const labelOf = new Map();
-    for (const n of nodes) {
-      if (!n.m.title) continue;
-      const cur = labelOf.get(n.anchor);
-      if (!cur || n.lv > cur.lv || (n.lv === cur.lv && n.bri > cur.bri)) labelOf.set(n.anchor, n);
-    }
-
-    /* 星 */
+    /* 星：和背景星一样的小亮点，会闪 */
     for (const p of shot) {
-      if (p.x < -140 || p.x > W + 140 || p.y < -90 || p.y > H + 90) continue;
+      if (p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60) continue;
       const n = p.n;
-      const tw = 0.86 + 0.14 * Math.sin(now / 620 + n.tw);
-      const scale = n.main ? 1 : 0.82;
-      const base = (2.2 + n.lv * 2.4) * n.bri * scale;
-      const r = base * p.s * (n.lv === 2 ? 1.6 : 1);
-      const alpha = Math.min(1, 0.45 + 0.55 * p.s) * tw;
+      const tw = 0.55 + 0.45 * Math.sin(now / (480 + (n.tw % 5) * 140) + n.tw);
+      const core = Math.min(4.6, (n.lv === 2 ? 2.6 : n.lv === 1 ? 1.9 : 1.2) * n.bri * p.s);
+      const alpha = Math.min(1, 0.35 + 0.65 * p.s) * (0.45 + 0.55 * tw);
 
-      ctx.globalAlpha = alpha;
-      let R = r * (n.lv === 2 ? 3.4 : n.lv === 1 ? 2.8 : 2.2);
-      if (R > 56) R = 56;   /* 光晕封顶，别糊满屏 */
-      ctx.drawImage(sprite(n.hue), p.x - R, p.y - R, R * 2, R * 2);
+      /* 光晕：只有重点以上有，且小 */
+      if (n.lv > 0) {
+        ctx.globalAlpha = alpha * (n.lv === 2 ? 0.5 : 0.26);
+        const R = core * (n.lv === 2 ? 6 : 4);
+        ctx.drawImage(sprite(n.hue), p.x - R, p.y - R, R * 2, R * 2);
+      }
 
-      ctx.globalAlpha = Math.min(1, alpha + 0.1);
-      ctx.fillStyle = n.lv === 0 ? "hsla(" + n.hue + ",80%,72%,.95)" : "#fff";
+      /* 星核 */
+      ctx.globalAlpha = Math.min(1, alpha + 0.3);
+      ctx.fillStyle = n.lv === 0 ? "hsla(" + n.hue + ",70%,80%,.95)" : "#fff";
       ctx.beginPath();
-      ctx.arc(p.x, p.y, Math.max(1.1, r * 0.42), 0, 6.2832);
+      ctx.arc(p.x, p.y, core * (0.72 + 0.28 * tw), 0, 6.2832);
       ctx.fill();
 
+      /* 纪念级：细十字芒 */
       if (n.lv === 2) {
-        const L = r * 6.4 * tw;
-        ctx.globalAlpha = 0.55 * alpha;
+        const L = core * 7 * tw;
+        ctx.globalAlpha = 0.5 * alpha;
         ctx.strokeStyle = "hsla(" + n.hue + ",96%,86%,.9)";
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 0.8;
         ctx.beginPath();
         ctx.moveTo(p.x - L, p.y); ctx.lineTo(p.x + L, p.y);
         ctx.moveTo(p.x, p.y - L); ctx.lineTo(p.x, p.y + L);
         ctx.stroke();
       }
 
-      const title = n.m.title && (n.main || labelOf.get(n.anchor) === n) ? n.m.title : "";
+      /* 名字：纪念级、或放大 1.5 倍以上才显示，单行小字 */
+      const title = n.m.title && (n.lv === 2 || cam.zoom >= 1.5) ? n.m.title : "";
       if (title) {
-        const fs = (n.lv === 2 ? 15 : 13) * Math.max(0.82, Math.min(1.08, p.s));
-        ctx.globalAlpha = Math.min(1, alpha + 0.12);
-        ctx.font = "600 " + fs.toFixed(1) + "px -apple-system,'PingFang SC','Microsoft YaHei',sans-serif";
+        ctx.globalAlpha = Math.min(1, alpha + 0.25);
+        ctx.font = "600 " + (n.lv === 2 ? 13 : 12) + "px -apple-system,'PingFang SC',sans-serif";
         ctx.textBaseline = "middle";
-        const tg = ctx.createLinearGradient(p.x + 12, 0, p.x + 12 + fs * title.length * 0.62, 0);
-        tg.addColorStop(0, night ? "hsl(" + n.hue + ",92%,74%)" : "hsl(" + n.hue + ",72%,44%)");
-        tg.addColorStop(1, night ? "#ffc2d8" : "#d98aa6");
-        ctx.fillStyle = tg;
-        ctx.fillText(title, p.x + 12, p.y - (n.m.date ? 5 : 0));
-        if (n.m.date) {
-          ctx.globalAlpha = Math.min(1, alpha * 0.8);
-          ctx.font = "400 " + (fs * 0.72).toFixed(1) + "px -apple-system,'PingFang SC',sans-serif";
-          ctx.fillStyle = night ? "rgba(255,244,226,.42)" : "rgba(58,44,52,.40)";
-          ctx.fillText(n.m.date.replace(/-/g, "."), p.x + 12, p.y + fs * 0.72);
-        }
+        ctx.fillStyle = night ? "hsl(" + n.hue + ",90%,78%)" : "hsl(" + n.hue + ",70%,42%)";
+        ctx.fillText(title, p.x + core + 9, p.y);
       }
     }
     ctx.globalAlpha = 1;
@@ -1413,6 +1391,8 @@ const Chain = (function () {
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     if (w === W && h === H && ratio === dpr) return;
     W = w; H = h; dpr = ratio;
+    cv.style.width = w + "px";
+    cv.style.height = h + "px";
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);
     console.log("[ix] resize W=" + W + " H=" + H + " dpr=" + dpr);
@@ -1841,7 +1821,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V35 · 复活</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V36 · 闪</p>';
 
   pane.innerHTML = html;
 
