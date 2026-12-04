@@ -89,6 +89,26 @@ main::-webkit-scrollbar{display:none}
 .card .del{margin-left:auto;color:rgba(255,244,226,.3);font-size:17px;line-height:1;padding:2px 6px}
 .card .del:active{color:#ff8fa8}
 .card img{display:block;width:100%;height:auto;max-height:32vh;object-fit:cover;object-position:center;background:#0b0f1e;cursor:zoom-in}
+/* ---------- 交互反馈 ---------- */
+.hero-day,.cd,.stat,.rowbtn,.grid2 > *{position:relative;overflow:hidden;
+  transition:transform .15s ease,background .22s ease,border-color .22s ease;
+  -webkit-user-select:none;user-select:none}
+.hero-day:active,.cd:active,.stat:active,.rowbtn:active,.grid2 > *:active{transform:scale(.974)}
+.stat:active,.rowbtn:active{background:rgba(246,199,110,.07);border-color:rgba(246,199,110,.30)}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;z-index:3;
+  background:radial-gradient(circle,rgba(246,199,110,.42) 0%,rgba(246,199,110,.12) 45%,rgba(246,199,110,0) 72%);
+  transform:scale(.2);opacity:.9;animation:rip .6s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes rip{to{transform:scale(1.15);opacity:0}}
+.fxp{position:fixed;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;z-index:95;
+  pointer-events:none;background:#f6c76e;
+  box-shadow:0 0 10px 2px rgba(246,199,110,.65);
+  animation-name:fxOut;animation-timing-function:cubic-bezier(.2,.7,.3,1);animation-fill-mode:forwards}
+@keyframes fxOut{
+  from{transform:translate(0,0) scale(1);opacity:1}
+  to{transform:translate(var(--dx),var(--dy)) scale(.15);opacity:0}
+}
+.flash{animation:flashUp .7s ease}
+@keyframes flashUp{0%{box-shadow:0 0 0 0 rgba(246,199,110,.55)}100%{box-shadow:0 0 0 16px rgba(246,199,110,0)}}
 /* ---------- 看图 ---------- */
 .viewer{position:fixed;inset:0;z-index:90;background:rgba(4,6,12,.97);display:none;
   align-items:center;justify-content:center;padding:14px;animation:fade .18s ease}
@@ -456,6 +476,43 @@ const toast = (msg) => {
   toast._t = setTimeout(() => t.classList.remove("show"), 1800);
 };
 
+/* ---------- 交互特效：水波 + 粒子 ---------- */
+const Fx = {
+  ripple(el, ev) {
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const d = Math.max(r.width, r.height);
+    const s = document.createElement("span");
+    s.className = "ripple";
+    s.style.width = s.style.height = d + "px";
+    const x = ev && ev.clientX ? ev.clientX - r.left : r.width / 2;
+    const y = ev && ev.clientY ? ev.clientY - r.top : r.height / 2;
+    s.style.left = x - d / 2 + "px";
+    s.style.top = y - d / 2 + "px";
+    el.appendChild(s);
+    setTimeout(() => s.remove(), 620);
+  },
+  burst(el, n) {
+    const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const count = n || 16;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement("i");
+      p.className = "fxp";
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+      const dist = 26 + Math.random() * 62;
+      p.style.left = cx + "px";
+      p.style.top = cy + "px";
+      p.style.setProperty("--dx", Math.cos(a) * dist + "px");
+      p.style.setProperty("--dy", (Math.sin(a) * dist - 26) + "px");
+      p.style.animationDuration = 420 + Math.random() * 300 + "ms";
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 780);
+    }
+  }
+};
+
 function fmtDay(ts) {
   const d = new Date(ts);
   const now = new Date();
@@ -597,17 +654,17 @@ function renderDays() {
   const photoCount = state.mem.filter((m) => m.photoId).length;
   const doneCount = state.todos.filter((t) => t.done && !t.del).length;
   html += '<div class="grid2">' +
-    '<div class="stat"><div class="k">记 录</div><div class="v">' + state.mem.length + '<small>条</small></div></div>' +
-    '<div class="stat"><div class="k">照 片</div><div class="v">' + photoCount + '<small>张</small></div></div>' +
-    '<div class="stat"><div class="k">清 单 完 成</div><div class="v">' + doneCount + '<small>件</small></div></div>' +
-    '<div class="stat"><div class="k">每 日 一 问</div><div class="v">' + Object.keys(state.answers).length + '<small>天</small></div></div>' +
+    '<div class="stat" data-go="timeline"><div class="k">记 录</div><div class="v">' + state.mem.length + '<small>条</small></div></div>' +
+    '<div class="stat" data-go="timeline"><div class="k">照 片</div><div class="v">' + photoCount + '<small>张</small></div></div>' +
+    '<div class="stat" data-go="list"><div class="k">清 单 完 成</div><div class="v">' + doneCount + '<small>件</small></div></div>' +
+    '<div class="stat" data-go="q"><div class="k">每 日 一 问</div><div class="v">' + Object.keys(state.answers).length + '<small>天</small></div></div>' +
     "</div>";
 
   html += '<button class="rowbtn" id="btnSet2"><span class="t">⚙ 设置日子</span><span class="d">开始的那天 / 下次见面</span></button>';
   html += '<button class="rowbtn" id="btnExport"><span class="t">⬇ 导出备份</span><span class="d">存成文件，换手机不丢</span></button>';
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(255,244,226,.20);margin:20px 0 0">V11 · 看图</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(255,244,226,.20);margin:20px 0 0">V12 · 手感</p>';
 
   pane.innerHTML = html;
 
@@ -616,6 +673,42 @@ function renderDays() {
   $("#btnImport").onclick = importBackup;
   $("#btnSync").onclick = openSync;
   if (window.Sync) Sync.updateStatus();
+
+  /* ---- 日子页全部可点 ---- */
+  pane.querySelectorAll(".rowbtn").forEach((el) => {
+    el.addEventListener("pointerdown", (e) => Fx.ripple(el, e));
+  });
+
+  pane.querySelectorAll("[data-go]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      Fx.ripple(el, e);
+      const go = el.dataset.go;
+      const btn = document.querySelector('.nav button[data-tab="' + go + '"]');
+      if (btn) setTimeout(() => btn.click(), 120);
+    });
+  });
+
+  const hero = pane.querySelector(".hero-day");
+  if (hero) {
+    hero.addEventListener("click", (e) => {
+      Fx.ripple(e.currentTarget, e);
+      const st = state.settings;
+      if (!st.start) { toast("先去 ⚙ 设置在一起的日子"); return; }
+      const ms = Date.now() - new Date(st.start + "T00:00:00").getTime();
+      const d = Math.floor(ms / 86400000) + 1;
+      toast("已经 " + d + " 天 · " + Math.floor(ms / 3600000) + " 小时");
+    });
+  }
+
+  const cd = $("#cdBox");
+  if (cd) {
+    cd.addEventListener("click", (e) => {
+      Fx.ripple(e.currentTarget, e);
+      state.showSec = !state.showSec;
+      tickCD();
+    });
+  }
+
   tickCD();
   clearInterval(state.cdTimer);
   state.cdTimer = setInterval(tickCD, 1000);
@@ -643,10 +736,12 @@ function tickCD() {
   const h = Math.floor((diff % 86400000) / 3600000);
   const m = Math.floor((diff % 3600000) / 60000);
   const sec = Math.floor((diff % 60000) / 1000);
+  const showSec = !!state.showSec;
   if (d >= 1) {
     row.innerHTML = '<span class="num">' + d + '</span><span class="u">天</span>' +
       '<span class="num">' + String(h).padStart(2, "0") + '</span><span class="u">时</span>' +
-      '<span class="num">' + String(m).padStart(2, "0") + '</span><span class="u">分</span>';
+      '<span class="num">' + String(m).padStart(2, "0") + '</span><span class="u">分</span>' +
+      (showSec ? '<span class="num">' + String(sec).padStart(2, "0") + '</span><span class="u">秒</span>' : "");
   } else {
     row.innerHTML = '<span class="num">' + String(h).padStart(2, "0") + '</span><span class="u">时</span>' +
       '<span class="num">' + String(m).padStart(2, "0") + '</span><span class="u">分</span>' +
@@ -978,6 +1073,7 @@ async function exportBackup() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast("已导出");
+  Fx.burst(document.getElementById("btnExport") || document.body, 18);
 }
 
 function blobToDataURL(blob) {
@@ -1019,6 +1115,7 @@ function importBackup() {
       saveMeta();
       renderAll();
       toast("导入完成");
+      Fx.burst(document.getElementById("btnImport") || document.body, 20);
     } catch (e) {
       toast("导入失败：" + e.message);
     }
@@ -1372,7 +1469,10 @@ const Sync = (function () {
       await pushKV();
       await pullKV();
       lastSync = Date.now();
-      if (!silent) toast("同步完成");
+      if (!silent) {
+        toast("同步完成");
+        try { Fx.burst(document.getElementById("btnSync") || document.body, 18); } catch (e) {}
+      }
     } catch (e) {
       lastErr = e.message || "同步失败";
       if (!silent) toast(lastErr);
