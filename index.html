@@ -312,6 +312,21 @@ body[data-theme="night"] .cutefield input[type="date"]{background:rgba(255,255,2
   box-shadow:0 3px 10px rgba(232,106,146,.35);cursor:pointer}
 .cutesave:active{transform:scale(.95)}
 
+.td{display:flex;align-items:flex-start;gap:11px;padding:12px 13px;margin-top:10px;
+  border-radius:16px;background:var(--panel);border:1px solid var(--line2);cursor:pointer;
+  transition:transform .12s ease}
+.td:active{transform:scale(.985)}
+.td .tk{flex:0 0 26px;height:26px;margin-top:2px;border-radius:50%;display:grid;place-items:center;
+  border:1.5px dashed rgba(215,140,160,.55);color:#d98aa6;font-size:13px}
+.td.done .tk{border-style:solid;background:linear-gradient(135deg,#f78fb0,#e86a92);
+  border-color:transparent;color:#fff}
+.td .tt{font-size:14px;line-height:1.6;color:var(--ink);font-weight:600}
+.td.done .tt{text-decoration:line-through;color:rgba(var(--ink),.38);font-weight:400}
+.td .tw{font-size:10px;color:rgba(var(--ink),.35);margin-top:3px;letter-spacing:.08em}
+.td .tx{margin-left:auto;flex:0 0 24px;height:24px;border:none;border-radius:8px;
+  background:rgba(var(--ink),.05);color:rgba(var(--ink),.35);font-size:14px;cursor:pointer}
+.td .tc{flex:1;min-width:0}
+
 .yh-sub{font-size:11px;color:rgba(var(--ink),.42);letter-spacing:.14em;margin:2px 0 10px;
   font-family:"Comic Sans MS","Chalkboard SE","Yuanti SC","YouYuan","幼圆",cursive,sans-serif}
 .yh{margin-top:12px}
@@ -1654,7 +1669,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V47 · 防抹</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V48 · 清单</p>';
 
   pane.innerHTML = html;
 
@@ -1823,6 +1838,74 @@ function renderQ() {
   });
 }
 
+
+function renderList() {
+  const pane = $("#pane-list");
+  if (!pane) return;
+  const me = state.settings.me || "我";
+  const you = state.settings.you || "宝宝";
+  const who = (by) => (!by || by === DEV ? me : you);
+  const items = (state.todos || []).filter((x) => !x.del);
+  const open = items.filter((x) => !x.done).sort((a, b) => (b.t || 0) - (a.t || 0));
+  const done = items.filter((x) => x.done).sort((a, b) => (b.dt || 0) - (a.dt || 0));
+
+  let html = '<div class="qcard yh-head"><div class="k">小 清 单</div>' +
+    '<div class="yh-sub">想一起做的事 · 一件一件勾掉</div>' +
+    '<div class="erow"><input id="todoIn" placeholder="写一条…（想去的地方、想吃的东西）">' +
+    '<button class="cutesave" id="todoAdd">记上</button></div></div>';
+
+  const row = (x) => '<div class="td' + (x.done ? " done" : "") + '" data-td="' + x.id + '">' +
+    '<span class="tk">' + (x.done ? "✿" : "♡") + "</span>" +
+    '<div class="tc"><div class="tt">' + esc(x.text) + "</div>" +
+    '<div class="tw">' + esc(who(x.by)) + " · " + fmtDay(x.t) +
+    (x.done && x.dt ? " · 达成于 " + fmtDay(x.dt) : "") + "</div></div>" +
+    '<button class="tx" data-tdel="' + x.id + '">×</button></div>';
+
+  html += open.map(row).join("");
+  if (done.length) html += '<div class="daylabel">已 达 成 ✿</div>' + done.map(row).join("");
+  if (!items.length) html += '<div class="empty"><b>清单还空着</b>写下第一件想一起做的事</div>';
+  pane.innerHTML = html;
+
+  $("#todoAdd").onclick = () => {
+    const v = $("#todoIn").value.trim();
+    if (!v) { toast("先写一条"); return; }
+    state.todos.push({ id: "t" + Date.now(), text: v, by: DEV, t: Date.now(), done: false, dt: 0, ut: Date.now() });
+    saveMeta();
+    renderList();
+    toast("记上了");
+  };
+  const tin = $("#todoIn");
+  if (tin) tin.onkeydown = (e) => { if (e.key === "Enter") $("#todoAdd").click(); };
+
+  pane.querySelectorAll("[data-td]").forEach((el) => {
+    el.onclick = (e) => {
+      if (e.target.closest && e.target.closest("[data-tdel]")) return;
+      const it = state.todos.find((x) => x.id === el.dataset.td);
+      if (!it) return;
+      it.done = !it.done;
+      it.dt = it.done ? Date.now() : 0;
+      it.ut = Date.now();
+      saveMeta();
+      renderList();
+      toast(it.done ? "达成 ✿ 真好" : "放回清单");
+    };
+  });
+  pane.querySelectorAll("[data-tdel]").forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      const it = state.todos.find((x) => x.id === b.dataset.tdel);
+      if (!it) return;
+      cuteConfirm("这条从清单上擦掉吗？", "(･_･;)").then((yes) => {
+        if (!yes) return;
+        it.del = true;
+        it.ut = Date.now();
+        saveMeta();
+        renderList();
+        toast("擦掉了");
+      });
+    };
+  });
+}
 
 /* =========================================================
    8. 面板
@@ -2503,7 +2586,7 @@ const Sync = (function () {
     (data.todos || []).forEach((rt) => {
       const lt = state.todos.find((x) => x.id === rt.id);
       if (!lt) { state.todos.push(rt); changed = true; }
-      else if ((rt.t || 0) > (lt.t || 0)) { Object.assign(lt, rt); changed = true; }
+      else if ((rt.ut || rt.t || 0) > (lt.ut || lt.t || 0)) { Object.assign(lt, rt); changed = true; }
     });
     if (!state.qa) state.qa = [];
     (data.qa || []).forEach((rt) => {
