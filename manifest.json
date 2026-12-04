@@ -1,13 +1,13 @@
 {
   "name": "ix",
   "short_name": "ix",
-  "description": "ix · 两个人的记录",
+  "description": "ix · 爱贤",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#fbf5f1",
-  "theme_color": "#fbf5f1",
+  "background_color": "#fdf4f3",
+  "theme_color": "#fdf4f3",
   "lang": "zh-CN",
   "icons": [
     {
