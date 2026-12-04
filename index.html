@@ -1769,10 +1769,11 @@ function renderDays() {
 
   html += '<div class="cd" id="cdBox"><div class="k">距 下 次 见 面</div><div class="row" id="cdRow"></div></div>';
 
-  const photoCount = state.mem.filter((m) => m.photoId).length;
+  const alive = state.mem.filter((m) => !m.deleted);
+  const photoCount = alive.filter((m) => m.photoId || m.photoBlob).length;
   const doneCount = state.todos.filter((t) => t.done && !t.del).length;
   html += '<div class="grid2">' +
-    '<div class="stat" data-go="timeline"><div class="k">记 录</div><div class="v">' + state.mem.length + '<small>条</small></div></div>' +
+    '<div class="stat" data-go="timeline"><div class="k">记 录</div><div class="v">' + alive.length + '<small>条</small></div></div>' +
     '<div class="stat" data-go="timeline"><div class="k">照 片</div><div class="v">' + photoCount + '<small>张</small></div></div>' +
     '<div class="stat" data-go="list"><div class="k">清 单 完 成</div><div class="v">' + doneCount + '<small>件</small></div></div>' +
     '<div class="stat" data-go="q"><div class="k">每 日 一 问</div><div class="v">' + Object.keys(state.answers).length + '<small>天</small></div></div>' +
@@ -1783,7 +1784,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">…</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V56 · 复色</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V57 · 准数</p>';
 
   pane.innerHTML = html;
 
