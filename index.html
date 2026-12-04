@@ -204,6 +204,15 @@ main::-webkit-scrollbar{display:none}
   background:rgba(var(--ink),.03);color:var(--cream);font-size:14px;outline:none}
 .erow input::placeholder{color:rgba(var(--ink),.28)}
 
+/* ---------- 星链 3D 空间 ---------- */
+.chainsky{position:relative;height:calc(100dvh - 250px);min-height:380px;margin:8px 0 0;
+  border-radius:22px;overflow:hidden;touch-action:none;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(var(--gold-rgb),.06),transparent 72%)}
+#chainCv{width:100%;height:100%;display:block;cursor:grab}
+#chainCv.grab{cursor:grabbing}
+.chainsky .chint{position:absolute;left:0;right:0;bottom:9px;text-align:center;pointer-events:none;
+  font-size:10px;letter-spacing:.16em;color:rgba(var(--ink),.26)}
+
 /* 调色滑块 */
 .huebar,.bribar{-webkit-appearance:none;appearance:none;width:100%;height:12px;border-radius:8px;
   outline:none;margin:4px 0 0}
@@ -836,52 +845,314 @@ function effTime(m) {
 }
 
 function chainHTML(list) {
-  const sorted = list.slice().sort((a, b) => effTime(b) - effTime(a));  /* 新的在上 */
-  const top = 40;
-  const pts = [];
-  let y = top;
-  sorted.forEach((m, i) => {
-    if (i > 0) {
-      const gapDays = Math.max(1, Math.round(Math.abs(effTime(sorted[i - 1]) - effTime(m)) / 86400000));
-      /* 间隔按日期的对数伸缩：隔一天挨着，隔一年拉开 */
-      y += Math.min(132, 52 + Math.log2(1 + gapDays) * 20);
-    }
-    pts.push({ m: m, x: 50 + Math.sin(i * 0.62 + 0.4) * 27, y: y });
-  });
-  const H = Math.round(y + top);
-
-  let d = "M " + pts[0].x.toFixed(2) + " " + pts[0].y;
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    d += " C " + a.x.toFixed(2) + " " + (a.y + 26) + ", " + b.x.toFixed(2) + " " + (b.y - 26) +
-         ", " + b.x.toFixed(2) + " " + b.y;
-  }
-
-  const stars = pts.map((p) => {
-    const lv = Math.min(2, p.m.star || 0);
-    const hue = p.m.hue == null ? 38 : p.m.hue;
-    const bri = p.m.bri == null ? 1 : p.m.bri / 100;
-    const nm = p.m.title ? '<span class="nm">' + esc(p.m.title) +
-      '<span class="nd">' + (p.m.date || "").replace(/-/g, ".") + "</span></span>" : "";
-    return '<div class="star l' + lv + '" data-open="' + p.m.id + '" style="left:' + p.x.toFixed(2) + '%;top:' + p.y + 'px;--hue:' + hue + ';--bri:' + bri + '">' +
-      (lv === 2 ? "<i></i><i class='h'></i>" : "") + "<b></b>" + nm + "</div>";
-  }).join("");
-
-  return '<div class="chain" style="height:' + H + 'px">' +
-    '<svg height="' + H + '" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' +
-    '<defs><linearGradient id="cl" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0" stop-color="rgba(217,154,53,.45)"/>' +
-    '<stop offset=".55" stop-color="rgba(240,140,170,.32)"/>' +
-    '<stop offset="1" stop-color="rgba(217,154,53,.20)"/></linearGradient></defs>' +
-    '<path d="' + d + '" fill="none" stroke="url(#cl)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>' +
-    "</svg>" + stars + "</div>";
+  return '<div class="chainsky" id="chainSky">' +
+    '<canvas id="chainCv"></canvas>' +
+    '<div class="chint">拖动看 · 双指缩放</div>' +
+    "</div>";
 }
 
 function bindChain(pane, list) {
-  pane.querySelectorAll("[data-open]").forEach((el) => {
-    el.onclick = () => openStar(el.dataset.open);
-  });
+  const cv = pane.querySelector("#chainCv");
+  if (cv) Chain.mount(cv, list);
 }
+
+/* ==========================================================
+   星链引擎：Canvas 2D + 透视投影，可横纵拖动、双指缩放
+   星星数量再多也只画一屏内的，帧率稳
+   ========================================================== */
+const Chain = (function () {
+  let cv = null, ctx = null, items = [], nodes = [], shot = [];
+  let W = 0, H = 0, dpr = 1, live = false, raf = 0, lastT = 0;
+  const cam = { x: 0, y: 0, zoom: 1 };
+  const vel = { x: 0, y: 0 };
+  let drag = null, pinch = null, moved = 0;
+  const sprites = {};
+
+  const FOCAL = 620, Z0 = 600, GAP = 96, AMP = 170, ZAMP = 90, TOP = 46;
+
+  /* 一次性预渲染光晕贴图，之后只 drawImage，省掉每帧建渐变 */
+  function sprite(hue, lv) {
+    const key = hue + "|" + lv;
+    if (sprites[key]) return sprites[key];
+    const S = 128;
+    const c = document.createElement("canvas");
+    c.width = c.height = S;
+    const g = c.getContext("2d");
+    const grd = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    grd.addColorStop(0, "rgba(255,255,255,1)");
+    grd.addColorStop(0.16, "hsla(" + hue + ",96%,74%,.92)");
+    grd.addColorStop(0.34, "hsla(" + hue + ",94%,62%,.42)");
+    grd.addColorStop(0.62, "hsla(" + hue + ",92%,56%,.12)");
+    grd.addColorStop(1, "hsla(" + hue + ",92%,52%,0)");
+    g.fillStyle = grd;
+    g.beginPath();
+    g.arc(S / 2, S / 2, S / 2, 0, 6.2832);
+    g.fill();
+    sprites[key] = c;
+    return c;
+  }
+
+  function layout(list) {
+    items = list.slice().sort((a, b) => effTime(b) - effTime(a));
+    nodes = [];
+    let y = 0;
+    items.forEach((m, i) => {
+      if (i) {
+        const gap = Math.max(1, Math.round(Math.abs(effTime(items[i - 1]) - effTime(m)) / 86400000));
+        y += (0.66 + Math.log2(1 + gap) * 0.11) * GAP;
+      }
+      const a = i * 0.55;
+      nodes.push({
+        m: m,
+        lv: Math.min(2, m.star || 0),
+        hue: m.hue == null ? 38 : m.hue,
+        bri: (m.bri == null ? 100 : m.bri) / 100,
+        wx: Math.cos(a) * AMP,
+        wz: Math.sin(a) * ZAMP,
+        wy: y,
+        tw: i * 0.9,
+      });
+    });
+    cam.x = 0;
+    cam.y = 0;
+    cam.zoom = 1;
+    vel.x = vel.y = 0;
+  }
+
+  function place(n) {
+    const zz = Z0 + n.wz;
+    const s = (FOCAL / zz) * cam.zoom;
+    return {
+      x: W / 2 + (n.wx - cam.x) * s,
+      y: TOP + (n.wy - cam.y) * s,
+      s: s,
+    };
+  }
+
+  function draw(now) {
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const night = document.body.dataset.theme === "night";
+    shot = nodes.map((n) => {
+      const p = place(n);
+      return { n: n, x: p.x, y: p.y, s: p.s };
+    });
+
+    /* 连线 */
+    if (shot.length > 1) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, night ? "rgba(255,208,122,.34)" : "rgba(217,154,53,.40)");
+      g.addColorStop(0.5, night ? "rgba(255,168,200,.26)" : "rgba(240,140,170,.30)");
+      g.addColorStop(1, night ? "rgba(255,208,122,.14)" : "rgba(217,154,53,.16)");
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      for (let i = 0; i < shot.length; i++) {
+        const a = shot[i];
+        if (i === 0) ctx.moveTo(a.x, a.y);
+        else {
+          const b = shot[i - 1];
+          ctx.bezierCurveTo(a.x, (a.y + b.y) / 2, b.x, (a.y + b.y) / 2, b.x, b.y);
+        }
+      }
+      ctx.stroke();
+    }
+
+    /* 星星 */
+    for (const p of shot) {
+      if (p.x < -120 || p.x > W + 120 || p.y < -80 || p.y > H + 80) continue;
+      const n = p.n;
+      const tw = 0.86 + 0.14 * Math.sin(now / 620 + n.tw);
+      const base = (2.2 + n.lv * 2.4) * n.bri;
+      const r = base * p.s * (n.lv === 2 ? 1.6 : 1);
+      const alpha = Math.min(1, 0.45 + 0.55 * p.s) * tw;
+
+      ctx.globalAlpha = alpha;
+      const sp = sprite(n.hue, n.lv);
+      const R = r * (n.lv === 2 ? 6.2 : n.lv === 1 ? 5.0 : 3.6);
+      ctx.drawImage(sp, p.x - R, p.y - R, R * 2, R * 2);
+
+      /* 核心 */
+      ctx.globalAlpha = Math.min(1, alpha + 0.1);
+      ctx.fillStyle = n.lv === 0 ? "hsla(" + n.hue + ",80%,72%,.95)" : "#fff";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(1.1, r * 0.42), 0, 6.2832);
+      ctx.fill();
+
+      /* 纪念级：十字星芒 */
+      if (n.lv === 2) {
+        const L = r * 6.4 * tw;
+        ctx.globalAlpha = 0.55 * alpha;
+        ctx.strokeStyle = "hsla(" + n.hue + ",96%,86%,.9)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(p.x - L, p.y); ctx.lineTo(p.x + L, p.y);
+        ctx.moveTo(p.x, p.y - L); ctx.lineTo(p.x, p.y + L);
+        ctx.stroke();
+      }
+
+      /* 名字 */
+      const title = n.m.title;
+      if (title) {
+        const fs = (n.lv === 2 ? 15 : 13) * Math.max(0.86, Math.min(1.1, p.s));
+        ctx.globalAlpha = Math.min(1, alpha + 0.12);
+        ctx.font = "600 " + fs.toFixed(1) + "px -apple-system,'PingFang SC','Microsoft YaHei',sans-serif";
+        ctx.textBaseline = "middle";
+        const tg = ctx.createLinearGradient(p.x + 12, 0, p.x + 12 + fs * title.length * 0.62, 0);
+        tg.addColorStop(0, night ? "hsl(" + n.hue + ",92%,74%)" : "hsl(" + n.hue + ",72%,44%)");
+        tg.addColorStop(1, night ? "#ffc2d8" : "#d98aa6");
+        ctx.fillStyle = tg;
+        ctx.fillText(title, p.x + 12, p.y - (n.m.date ? 5 : 0));
+        if (n.m.date) {
+          ctx.globalAlpha = Math.min(1, alpha * 0.8);
+          ctx.font = "400 " + (fs * 0.72).toFixed(1) + "px -apple-system,'PingFang SC',sans-serif";
+          ctx.fillStyle = night ? "rgba(255,244,226,.42)" : "rgba(58,44,52,.40)";
+          ctx.fillText(n.m.date.replace(/-/g, "."), p.x + 12, p.y + fs * 0.72);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function step() {
+    if (drag) return;
+    if (Math.abs(vel.x) > 0.04 || Math.abs(vel.y) > 0.04) {
+      cam.x += vel.x;
+      cam.y += vel.y;
+      vel.x *= 0.92;
+      vel.y *= 0.92;
+    } else {
+      vel.x = vel.y = 0;
+    }
+  }
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    if (now - lastT < 28) return;   /* 约 35fps，省电 */
+    lastT = now;
+    if (!cv || !cv.offsetParent) return;   /* 切到别的页就不画 */
+    resize();
+    step();
+    draw(now);
+  }
+
+  function resize() {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    if (w === W && h === H && ratio === dpr) return;
+    W = w; H = h; dpr = ratio;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+  }
+
+  function mount(canvas, list) {
+    stop();
+    cv = canvas;
+    ctx = cv.getContext("2d", { alpha: true });
+    layout(list);
+    resize();
+    vel.x = vel.y = 0;
+    bind();
+    live = true;
+    raf = requestAnimationFrame(frame);
+  }
+
+  function stop() {
+    live = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    drag = null;
+    pinch = null;
+  }
+
+  /* 关了详情页回到星链：不清画布，原地继续 */
+  function resume() {
+    if (live || !cv || !ctx || !cv.isConnected) return;
+    resize();
+    live = true;
+    raf = requestAnimationFrame(frame);
+  }
+
+  function bind() {
+    const pt = (e) => ({ x: e.clientX, y: e.clientY });
+
+    cv.addEventListener("pointerdown", (e) => {
+      cv.setPointerCapture(e.pointerId);
+      cv.classList.add("grab");
+      drag = { start: pt(e), last: pt(e), sx: cam.x, sy: cam.y };
+      moved = 0;
+      vel.x = vel.y = 0;
+    });
+
+    cv.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const cur = pt(e);
+      const dx = cur.x - drag.last.x;
+      const dy = cur.y - drag.last.y;
+      drag.last = cur;
+      moved += Math.abs(dx) + Math.abs(dy);
+      cam.x -= dx / cam.zoom;
+      cam.y -= dy / cam.zoom;
+      vel.x = -dx * 0.35;
+      vel.y = -dy * 0.35;
+    });
+
+    const up = (e) => {
+      cv.classList.remove("grab");
+      if (drag) {
+        if (moved < 8) {
+          /* 没拖动 → 当成点击，找最近的一颗星 */
+          let best = null, bd = 1e9;
+          const r = cv.getBoundingClientRect();
+          const x = e.clientX - r.left, y = e.clientY - r.top;
+          for (const p of shot) {
+            const d = Math.hypot(p.x - x, p.y - y);
+            if (d < bd) { bd = d; best = p; }
+          }
+          if (best && bd < 30) {
+            const id = best.n.m.id;
+            drag = null;
+            stop();
+            openStar(id);
+            return;
+          }
+        } else {
+          vel.x = Math.max(-14, Math.min(14, vel.x));
+          vel.y = Math.max(-14, Math.min(14, vel.y));
+        }
+      }
+      drag = null;
+    };
+    cv.addEventListener("pointerup", up);
+    cv.addEventListener("pointercancel", up);
+
+    /* 双指缩放 */
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    cv.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        pinch = { d: dist(e.touches[0], e.touches[1]), z: cam.zoom };
+        drag = null;
+      }
+    }, { passive: true });
+    cv.addEventListener("touchmove", (e) => {
+      if (pinch && e.touches.length === 2) {
+        const d = dist(e.touches[0], e.touches[1]);
+        cam.zoom = Math.max(0.45, Math.min(2.6, pinch.z * (d / pinch.d)));
+      }
+    }, { passive: true });
+    cv.addEventListener("touchend", () => { pinch = null; }, { passive: true });
+
+    /* 桌面滚轮 */
+    cv.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      cam.zoom = Math.max(0.45, Math.min(2.6, cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+    }, { passive: false });
+  }
+
+  return { mount: mount, stop: stop, resume: resume };
+})();
 
 /* ---------- 点一颗星 → 这一天 ---------- */
 function openStar(id) {
@@ -1021,7 +1292,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V23 · 星空</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V24 · 星河</p>';
 
   pane.innerHTML = html;
 
@@ -1216,7 +1487,10 @@ function renderList() {
 const sheetWrap = $("#sheetWrap");
 const sheet = $("#sheet");
 
-function closeSheet() { sheetWrap.classList.remove("show"); }
+function closeSheet() {
+  sheetWrap.classList.remove("show");
+  try { if (window.Chain) Chain.resume(); } catch (e) {}
+}
 sheetWrap.addEventListener("click", (e) => { if (e.target === sheetWrap) closeSheet(); });
 
 let pending = { type: "photo", files: [] };
