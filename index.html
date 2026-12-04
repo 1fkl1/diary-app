@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="我们">
+<title>我们</title>
+<style>
+:root{
+  --bg:#080b16; --panel:#0f1426; --panel2:#141a30;
+  --line:rgba(255,244,226,.10); --line2:rgba(255,244,226,.18);
+  --gold:#f6c76e; --cream:#fff4e6; --muted:rgba(255,244,226,.45);
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg); color:var(--cream); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.7; overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(70% 45% at 50% 0%,rgba(246,199,110,.10),transparent 70%),
+    radial-gradient(60% 40% at 88% 96%,rgba(120,90,200,.12),transparent 72%);
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+
+/* ---------- 顶栏 ---------- */
+.top{
+  position:fixed; top:0; left:0; right:0; z-index:20;
+  padding:calc(var(--safe-t) + 14px) 20px 12px;
+  display:flex; align-items:center; gap:12px;
+  background:linear-gradient(180deg,rgba(8,11,22,.96),rgba(8,11,22,.72) 70%,transparent);
+  backdrop-filter:saturate(1.2);
+}
+.top .brand{font-size:17px;font-weight:800;letter-spacing:.22em}
+.top .brand small{display:block;font-size:9.5px;letter-spacing:.3em;color:var(--muted);font-weight:400;margin-top:3px}
+.top .spacer{flex:1}
+.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);font-size:15px}
+.iconbtn:active{background:rgba(255,255,255,.06)}
+
+/* ---------- 主区 ---------- */
+main{
+  position:relative; z-index:1; height:100%; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding:calc(var(--safe-t) + 74px) 18px calc(96px + var(--safe-b));
+  overscroll-behavior-y:contain;
+}
+main::-webkit-scrollbar{display:none}
+.tabpane{display:none;animation:fade .28s ease}
+.tabpane.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- 时间线 ---------- */
+.daylabel{
+  position:sticky; top:0; z-index:2; margin:22px 0 12px; padding:6px 0;
+  font-size:10.5px; letter-spacing:.26em; color:var(--muted);
+  background:linear-gradient(180deg,var(--bg) 62%,transparent);
+}
+.daylabel:first-child{margin-top:4px}
+.card{
+  border:1px solid var(--line); border-radius:18px; background:var(--panel);
+  overflow:hidden; margin-bottom:12px; position:relative;
+}
+.card .hd{display:flex;align-items:center;gap:9px;padding:12px 14px 10px}
+.card .tag{
+  font-size:9.5px; letter-spacing:.16em; color:var(--gold);
+  border:1px solid rgba(246,199,110,.32); border-radius:999px; padding:2px 8px;
+}
+.card .tm{font-size:10.5px;color:var(--muted);letter-spacing:.06em}
+.card .del{margin-left:auto;color:rgba(255,244,226,.3);font-size:17px;line-height:1;padding:2px 6px}
+.card .del:active{color:#ff8fa8}
+.card img{display:block;width:100%;height:auto;background:#0b0f1e}
+.card .ph2{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.card .ph2 img{aspect-ratio:1/1;object-fit:cover}
+.card .body{padding:12px 15px 15px;font-size:14.5px;line-height:1.85;white-space:pre-wrap;word-break:break-word;color:rgba(255,244,226,.88)}
+.card .body:empty{display:none}
+
+.empty{
+  padding:70px 20px; text-align:center; color:var(--muted); font-size:13px; line-height:2.1;
+}
+.empty b{display:block;font-size:15px;color:rgba(255,244,226,.72);margin-bottom:8px;font-weight:600;letter-spacing:.06em}
+
+/* ---------- 日子 ---------- */
+.hero-day{
+  border:1px solid rgba(246,199,110,.22); border-radius:24px; padding:30px 24px 26px;
+  background:radial-gradient(420px 240px at 50% -10%,rgba(246,199,110,.13),transparent 70%),var(--panel);
+  text-align:center; margin-bottom:14px;
+}
+.hero-day .k{font-size:10px;letter-spacing:.34em;color:var(--muted)}
+.hero-day .n{
+  font-size:66px; font-weight:800; line-height:1.05; letter-spacing:-.02em;
+  color:var(--gold); margin:10px 0 2px;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 0 46px rgba(246,199,110,.34);
+}
+.hero-day .n small{font-size:15px;font-weight:600;letter-spacing:.2em;margin-left:8px;color:rgba(246,199,110,.75)}
+.hero-day .since{font-size:11.5px;color:var(--muted);letter-spacing:.1em}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:14px}
+.stat{
+  border:1px solid var(--line); border-radius:18px; background:var(--panel); padding:16px 16px 14px;
+}
+.stat .k{font-size:10px;letter-spacing:.2em;color:var(--muted)}
+.stat .v{font-size:26px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:11px;font-weight:500;color:var(--muted);margin-left:4px}
+
+.cd{
+  border:1px solid var(--line); border-radius:20px; background:var(--panel); padding:20px 20px 18px; margin-bottom:14px;
+}
+.cd .k{font-size:10px;letter-spacing:.3em;color:var(--muted);margin-bottom:10px}
+.cd .row{display:flex;align-items:baseline;gap:7px}
+.cd .num{font-size:38px;font-weight:800;line-height:1;color:var(--cream);font-variant-numeric:tabular-nums}
+.cd .u{font-size:11.5px;color:var(--muted);margin-right:10px;letter-spacing:.14em}
+.cd.done .num{font-size:20px;color:var(--gold);letter-spacing:.1em}
+
+.rowbtn{
+  width:100%; display:flex; align-items:center; gap:12px; padding:16px 18px;
+  border:1px solid var(--line); border-radius:16px; background:var(--panel); margin-bottom:10px;
+  text-align:left;
+}
+.rowbtn .t{font-size:14px}
+.rowbtn .d{margin-left:auto;font-size:11.5px;color:var(--muted)}
+
+/* ---------- 每日一问 ---------- */
+.qcard{
+  border:1px solid rgba(246,199,110,.2); border-radius:22px; padding:26px 22px 20px;
+  background:radial-gradient(360px 200px at 100% 0,rgba(246,199,110,.1),transparent 62%),var(--panel);
+  margin-bottom:16px;
+}
+.qcard .k{font-size:9.5px;letter-spacing:.32em;color:var(--gold);margin-bottom:12px}
+.qcard .q{font-size:19px;line-height:1.65;font-weight:700;letter-spacing:.01em}
+.qcard textarea{
+  width:100%; min-height:110px; margin-top:16px; padding:14px 15px; border-radius:14px;
+  border:1px solid var(--line2); background:rgba(255,255,255,.04); resize:none;
+  font-size:14.5px; line-height:1.8; outline:none;
+}
+.qcard textarea:focus{border-color:rgba(246,199,110,.5)}
+.qcard .foot{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:11.5px;color:var(--muted)}
+.qcard .save{margin-left:auto;padding:9px 20px;border-radius:999px;font-size:12.5px;font-weight:700;
+  color:#2a1606;background:linear-gradient(135deg,#ffe6b0,#f6c76e 48%,#e8a33d)}
+.qcard .save:disabled{opacity:.45}
+
+.ans{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:14px 16px;margin-bottom:10px}
+.ans .d{font-size:10px;letter-spacing:.2em;color:var(--muted);margin-bottom:6px}
+.ans .q{font-size:12.5px;color:rgba(255,244,226,.6);margin-bottom:8px}
+.ans .a{font-size:14px;line-height:1.8;white-space:pre-wrap}
+
+/* ---------- 清单 ---------- */
+.todo{
+  display:flex;align-items:flex-start;gap:13px;padding:15px 16px;border-radius:16px;
+  border:1px solid var(--line);background:var(--panel);margin-bottom:9px;
+}
+.todo .box{
+  flex:none;width:21px;height:21px;margin-top:2px;border-radius:7px;border:1.5px solid rgba(255,244,226,.28);
+  display:grid;place-items:center;font-size:12px;color:#2a1606;
+}
+.todo.done .box{background:var(--gold);border-color:var(--gold)}
+.todo .tx{flex:1;font-size:14.5px;line-height:1.65;word-break:break-word}
+.todo.done .tx{color:rgba(255,244,226,.36);text-decoration:line-through}
+.todo .del{color:rgba(255,244,226,.25);font-size:17px;padding:0 2px}
+.addbar{display:flex;gap:9px;margin-bottom:16px}
+.addbar input{
+  flex:1;padding:14px 16px;border-radius:14px;border:1px solid var(--line2);
+  background:var(--panel);outline:none;font-size:14.5px;
+}
+.addbar input:focus{border-color:rgba(246,199,110,.5)}
+.addbar button{
+  flex:none;padding:0 20px;border-radius:14px;border:1px solid rgba(246,199,110,.36);
+  background:rgba(246,199,110,.1);color:var(--gold);font-size:13px;font-weight:600;
+}
+.prog{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:11.5px;color:var(--muted)}
+.prog .bar{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .4s}
+
+/* ---------- 底部导航 ---------- */
+nav.tabs{
+  position:fixed;bottom:0;left:0;right:0;z-index:30;
+  display:grid;grid-template-columns:repeat(4,1fr);
+  padding:8px 8px calc(8px + var(--safe-b));
+  background:linear-gradient(0deg,rgba(8,11,22,.99),rgba(8,11,22,.9) 62%,transparent);
+  border-top:1px solid rgba(255,244,226,.06);
+}
+nav.tabs button{
+  display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 6px;
+  color:rgba(255,244,226,.38);font-size:10.5px;letter-spacing:.1em;transition:color .2s;
+}
+nav.tabs button .i{font-size:17px;line-height:1}
+nav.tabs button.on{color:var(--gold)}
+
+/* ---------- 悬浮按钮 ---------- */
+.fab{
+  position:fixed;right:18px;z-index:31;
+  bottom:calc(78px + var(--safe-b));
+  width:54px;height:54px;border-radius:50%;
+  display:grid;place-items:center;font-size:24px;color:#2a1606;
+  background:linear-gradient(140deg,#ffe6b0,#f6c76e 45%,#e8a33d);
+  box-shadow:0 14px 34px rgba(232,163,61,.34);
+  transition:transform .2s,opacity .2s;
+}
+.fab:active{transform:scale(.94)}
+.fab.hide{opacity:0;pointer-events:none;transform:scale(.8)}
+
+/* ---------- 面板 ---------- */
+.sheet-wrap{
+  position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;
+  background:rgba(4,6,14,.62);opacity:0;pointer-events:none;visibility:hidden;
+  transition:opacity .3s,visibility 0s .3s;
+}
+.sheet-wrap.show{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .3s}
+.sheet{
+  width:100%;max-height:88vh;overflow-y:auto;
+  background:var(--panel);border-radius:26px 26px 0 0;
+  border-top:1px solid rgba(246,199,110,.2);
+  padding:22px 20px calc(24px + var(--safe-b));
+  transform:translateY(100%);transition:transform .34s cubic-bezier(.2,.9,.25,1);
+}
+.sheet-wrap.show .sheet{transform:none}
+.sheet h3{margin:0 0 18px;font-size:17px;font-weight:700;letter-spacing:.04em}
+.sheet .x{position:absolute;right:20px;top:20px;font-size:19px;color:var(--muted)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:10.5px;letter-spacing:.2em;color:var(--muted);margin-bottom:7px}
+.field input[type=text],.field input[type=date],.field textarea{
+  width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--line2);
+  background:rgba(255,255,255,.04);outline:none;font-size:14.5px;
+}
+.field input:focus,.field textarea:focus{border-color:rgba(246,199,110,.5)}
+.field textarea{resize:none;min-height:84px;line-height:1.8}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{
+  padding:8px 15px;border-radius:999px;border:1px solid var(--line2);
+  font-size:12.5px;color:var(--muted);
+}
+.chip.on{border-color:rgba(246,199,110,.6);background:rgba(246,199,110,.12);color:var(--gold)}
+.pick{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  padding:26px;border-radius:14px;border:1px dashed rgba(255,244,226,.22);
+  color:var(--muted);font-size:13px;
+}
+.pick.has{border-style:solid;border-color:rgba(246,199,110,.4);color:var(--gold)}
+.prev{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.prev img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.sheet .go{
+  width:100%;margin-top:8px;padding:15px;border-radius:14px;
+  font-size:15px;font-weight:700;color:#2a1606;
+  background:linear-gradient(135deg,#ffe6b0,#f6c76e 48%,#e8a33d);
+}
+.sheet .go:disabled{opacity:.4}
+.sub{display:flex;gap:10px;margin-top:10px}
+.sub button{flex:1;padding:13px;border-radius:13px;border:1px solid var(--line2);font-size:13px;color:var(--muted)}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(110px + var(--safe-b));z-index:60;
+  transform:translate(-50%,10px);padding:10px 18px;border-radius:999px;
+  background:rgba(20,26,48,.96);border:1px solid rgba(246,199,110,.3);
+  color:var(--gold);font-size:12px;letter-spacing:.05em;
+  opacity:0;pointer-events:none;visibility:hidden;transition:.3s;
+}
+.toast.show{opacity:1;transform:translate(-50%,0);visibility:visible}
+
+.banner{
+  margin:0 0 14px;padding:12px 15px;border-radius:14px;font-size:12px;line-height:1.8;
+  border:1px solid rgba(255,140,150,.3);background:rgba(255,120,140,.08);color:#ffc2cb;
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">我 们<small>FOR US</small></div>
+  <div class="spacer"></div>
+  <button class="iconbtn" id="btnSet" aria-label="设置">⚙</button>
+</header>
+
+<main id="main">
+  <section class="tabpane on" id="pane-timeline"></section>
+  <section class="tabpane" id="pane-days"></section>
+  <section class="tabpane" id="pane-q"></section>
+  <section class="tabpane" id="pane-list"></section>
+</main>
+
+<button class="fab" id="fab" aria-label="添加">+</button>
+
+<nav class="tabs">
+  <button data-tab="timeline" class="on"><span class="i">▤</span>时间线</button>
+  <button data-tab="days"><span class="i">◷</span>日子</button>
+  <button data-tab="q"><span class="i">?</span>每日一问</button>
+  <button data-tab="list"><span class="i">✓</span>清单</button>
+</nav>
+
+<div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   1. 存储层 —— 接同步时只改这一段
+   ========================================================= */
+const Store = (function () {
+  let dbp = null, ok = null;
+
+  function open() {
+    if (dbp) return dbp;
+    dbp = new Promise(function (res, rej) {
+      let req;
+      try { req = indexedDB.open("women", 1); } catch (e) { rej(e); return; }
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("mem")) db.createObjectStore("mem", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("photo")) db.createObjectStore("photo");
+        if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+      };
+      req.onsuccess = function () { res(req.result); };
+      req.onerror = function () { rej(req.error); };
+    });
+    return dbp;
+  }
+
+  function reqP(r) {
+    return new Promise(function (res, rej) {
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+
+  return {
+    async probe() {
+      if (ok !== null) return ok;
+      try { await open(); ok = true; } catch (e) { ok = false; }
+      return ok;
+    },
+    async allMem() {
+      const db = await open();
+      const v = await reqP(db.transaction("mem").objectStore("mem").getAll());
+      return v || [];
+    },
+    async putMem(o) {
+      const db = await open();
+      return reqP(db.transaction("mem", "readwrite").objectStore("mem").put(o));
+    },
+    async delMem(id) {
+      const db = await open();
+      return reqP(db.transaction("mem", "readwrite").objectStore("mem").delete(id));
+    },
+    async putPhoto(id, blob) {
+      const db = await open();
+      return reqP(db.transaction("photo", "readwrite").objectStore("photo").put(blob, id));
+    },
+    async getPhoto(id) {
+      const db = await open();
+      return reqP(db.transaction("photo").objectStore("photo").get(id));
+    },
+    async delPhoto(id) {
+      const db = await open();
+      return reqP(db.transaction("photo", "readwrite").objectStore("photo").delete(id));
+    },
+    async getKV(k) {
+      const db = await open();
+      return reqP(db.transaction("kv").objectStore("kv").get(k));
+    },
+    async putKV(k, v) {
+      const db = await open();
+      return reqP(db.transaction("kv", "readwrite").objectStore("kv").put(v, k));
+    }
+  };
+})();
+
+/* =========================================================
+   2. 状态
+   ========================================================= */
+const QUESTIONS = [
+  "今天最想跟对方说的一句是？",
+  "你第一次觉得心动，是哪个瞬间？",
+  "如果现在能立刻见到我，你第一件事做什么？",
+  "我身上哪个小习惯，你其实很喜欢？",
+  "最近一次想我，是在做什么的时候？",
+  "我们之间最傻的一件事是什么？",
+  "以后想一起住的房子，你想要什么样子？",
+  "你觉得我最不懂你的地方是？",
+  "这周有什么小事，让你觉得被我在意着？",
+  "如果给我们的关系打一个分，你打几分？为什么？",
+  "你最近在担心什么？说出来会不会好一点？",
+  "你希望我多问你什么？",
+  "有没有一句话，你一直想说但没说出口？",
+  "你觉得我们最像的地方是什么？",
+  "下次见面，你想让我穿什么？",
+  "如果我们吵架了，你希望我怎么开口？",
+  "你偷偷存过我们的哪张照片？",
+  "你想象过我们十年后什么样吗？",
+  "今天有没有哪一刻，你觉得挺孤单的？",
+  "你觉得我最近有变好吗？哪里？",
+  "有件事你做了但没告诉我，是什么？",
+  "你最想让我记住你的什么？",
+  "如果只能留一条我们的聊天记录，你留哪条？",
+  "今天想被怎么哄？",
+  "你希望我们的下次见面是什么天气？"
+];
+
+const TYPES = { photo: "照片", note: "一句话", ticket: "车票", chat: "截图" };
+
+const state = {
+  tab: "timeline",
+  mem: [],
+  settings: { start: "", next: "", me: "我", you: "宝宝" },
+  answers: {},
+  ansT: {},
+  todos: [],
+  setT: 0,
+  urls: [],
+  persist: true,
+  cdTimer: null,
+  sync: null
+};
+
+const $ = (s) => document.querySelector(s);
+const todayKey = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
+const dayIndex = () => Math.floor(Date.now() / 86400000);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const toast = (msg) => {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 1800);
+};
+
+function fmtDay(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  const same = d.toDateString() === now.toDateString();
+  const y = d.getFullYear() !== now.getFullYear() ? d.getFullYear() + "年" : "";
+  const s = y + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+  return same ? "今天 · " + s : s;
+}
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+
+/* =========================================================
+   3. 启动
+   ========================================================= */
+async function boot() {
+  state.persist = await Store.probe();
+  if (state.persist) {
+    try {
+      state.mem = await Store.allMem();
+      const s = await Store.getKV("settings");
+      if (s) state.settings = Object.assign(state.settings, s);
+      state.answers = (await Store.getKV("answers")) || {};
+      state.todos = (await Store.getKV("todos")) || [];
+      state.ansT = (await Store.getKV("ansT")) || {};
+      state.setT = (await Store.getKV("setT")) || 0;
+    } catch (e) {
+      state.persist = false;
+    }
+  }
+  state.mem.sort((a, b) => b.ts - a.ts);
+  renderAll();
+  if (window.Sync) Sync.init();
+}
+
+function renderAll() {
+  renderTimeline();
+  renderDays();
+  renderQ();
+  renderList();
+  syncFAB();
+}
+
+function saveMeta() {
+  if (state.persist) {
+    Store.putKV("settings", state.settings).catch(() => {});
+    Store.putKV("answers", state.answers).catch(() => {});
+    Store.putKV("todos", state.todos).catch(() => {});
+    Store.putKV("ansT", state.ansT).catch(() => {});
+    Store.putKV("setT", state.setT).catch(() => {});
+  }
+  if (window.Sync && Sync.ready()) Sync.pushSoon();
+}
+
+/* =========================================================
+   4. 时间线
+   ========================================================= */
+function renderTimeline() {
+  const pane = $("#pane-timeline");
+  const list = state.mem.filter((m) => !m.deleted);
+  let html = "";
+
+  if (!state.persist) {
+    html += '<p class="banner">当前打开方式不支持本地数据库（浏览器对本地文件有限制）。照片和记录只在本次打开期间有效。<br>想长期保存：用 Chrome / Edge 打开，或者把它部署成网页链接。</p>';
+  }
+
+  if (!list.length) {
+    html += '<div class="empty"><b>还没有记录</b>点右下角的 + 加第一条<br>一条照片、一张车票、一句今天想说的话</div>';
+    pane.innerHTML = html;
+    return;
+  }
+
+  let lastDay = "";
+  list.forEach((m) => {
+    const dk = new Date(m.ts).toDateString();
+    if (dk !== lastDay) {
+      html += '<div class="daylabel">' + fmtDay(m.ts) + "</div>";
+      lastDay = dk;
+    }
+    html += cardHTML(m);
+  });
+  pane.innerHTML = html;
+
+  // 绑定图片
+  state.urls.forEach((u) => URL.revokeObjectURL(u));
+  state.urls = [];
+  list.forEach(async (m) => {
+    if (m.photoBlob) {
+      const u = URL.createObjectURL(m.photoBlob);
+      state.urls.push(u);
+      const img = pane.querySelector('img[data-mid="' + m.id + '"]');
+      if (img) img.src = u;
+      return;
+    }
+    if (!m.photoId) return;
+    const blob = await Store.getPhoto(m.photoId).catch(() => null);
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    state.urls.push(url);
+    const img = pane.querySelector('img[data-pid="' + m.photoId + '"]');
+    if (img) img.src = url;
+  });
+}
+
+function cardHTML(m) {
+  const t = TYPES[m.type] || "记录";
+  return '<article class="card" data-id="' + m.id + '">' +
+    '<div class="hd"><span class="tag">' + t + '</span>' +
+    '<span class="tm">' + fmtTime(m.ts) + '</span>' +
+    '<button class="del" data-del="' + m.id + '" aria-label="删除">×</button></div>' +
+    (m.photoId ? '<img data-pid="' + m.photoId + '" alt="" loading="lazy">'
+      : (m.photoBlob ? '<img data-mid="' + m.id + '" alt="" loading="lazy">' : "")) +
+    (m.text ? '<div class="body">' + esc(m.text) + "</div>" : "") +
+    "</article>";
+}
+
+/* =========================================================
+   5. 日子
+   ========================================================= */
+function renderDays() {
+  const pane = $("#pane-days");
+  const s = state.settings;
+  let html = "";
+
+  if (!s.start) {
+    html += '<div class="empty"><b>还没有开始的日子</b>点右上角 ⚙ 设置「在一起的日子」</div>';
+  } else {
+    const start = new Date(s.start + "T00:00:00");
+    const days = Math.floor((Date.now() - start.getTime()) / 86400000) + 1;
+    html += '<div class="hero-day">' +
+      '<div class="k">C O N T I N U E D &nbsp; F O R</div>' +
+      '<div class="n">' + days + '<small>天</small></div>' +
+      '<div class="since">从 ' + s.start.replace(/-/g, ".") + " 到 今 天</div></div>";
+  }
+
+  html += '<div class="cd" id="cdBox"><div class="k">距 下 次 见 面</div><div class="row" id="cdRow"></div></div>';
+
+  const photoCount = state.mem.filter((m) => m.photoId).length;
+  const doneCount = state.todos.filter((t) => t.done && !t.del).length;
+  html += '<div class="grid2">' +
+    '<div class="stat"><div class="k">记 录</div><div class="v">' + state.mem.length + '<small>条</small></div></div>' +
+    '<div class="stat"><div class="k">照 片</div><div class="v">' + photoCount + '<small>张</small></div></div>' +
+    '<div class="stat"><div class="k">清 单 完 成</div><div class="v">' + doneCount + '<small>件</small></div></div>' +
+    '<div class="stat"><div class="k">每 日 一 问</div><div class="v">' + Object.keys(state.answers).length + '<small>天</small></div></div>' +
+    "</div>";
+
+  html += '<button class="rowbtn" id="btnSet2"><span class="t">⚙ 设置日子</span><span class="d">开始的那天 / 下次见面</span></button>';
+  html += '<button class="rowbtn" id="btnExport"><span class="t">⬇ 导出备份</span><span class="d">存成文件，换手机不丢</span></button>';
+  html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
+  html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
+
+  pane.innerHTML = html;
+
+  $("#btnSet2").onclick = openSettings;
+  $("#btnExport").onclick = exportBackup;
+  $("#btnImport").onclick = importBackup;
+  $("#btnSync").onclick = openSync;
+  if (window.Sync) Sync.updateStatus();
+  tickCD();
+  clearInterval(state.cdTimer);
+  state.cdTimer = setInterval(tickCD, 1000);
+}
+
+function tickCD() {
+  const row = $("#cdRow");
+  if (!row) return;
+  const box = $("#cdBox");
+  const s = state.settings;
+  if (!s.next) {
+    box.classList.remove("done");
+    row.innerHTML = '<span class="u">还没设置下次见面的日期（⚙ 里设）</span>';
+    return;
+  }
+  const target = new Date(s.next + "T00:00:00");
+  let diff = target.getTime() - Date.now();
+  if (diff <= 0) {
+    box.classList.add("done");
+    row.innerHTML = '<span class="num">就是今天</span>';
+    return;
+  }
+  box.classList.remove("done");
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const sec = Math.floor((diff % 60000) / 1000);
+  if (d >= 1) {
+    row.innerHTML = '<span class="num">' + d + '</span><span class="u">天</span>' +
+      '<span class="num">' + String(h).padStart(2, "0") + '</span><span class="u">时</span>' +
+      '<span class="num">' + String(m).padStart(2, "0") + '</span><span class="u">分</span>';
+  } else {
+    row.innerHTML = '<span class="num">' + String(h).padStart(2, "0") + '</span><span class="u">时</span>' +
+      '<span class="num">' + String(m).padStart(2, "0") + '</span><span class="u">分</span>' +
+      '<span class="num">' + String(sec).padStart(2, "0") + '</span><span class="u">秒</span>';
+  }
+}
+
+/* =========================================================
+   6. 每日一问
+   ========================================================= */
+function renderQ() {
+  const pane = $("#pane-q");
+  const key = todayKey();
+  const q = QUESTIONS[dayIndex() % QUESTIONS.length];
+  const saved = state.answers[key] || "";
+
+  let html = '<div class="qcard">' +
+    '<div class="k">Q U E S T I O N &nbsp; O F &nbsp; T H E &nbsp; D A Y</div>' +
+    '<div class="q">' + esc(q) + "</div>" +
+    '<textarea id="qIn" placeholder="写点什么…">' + esc(saved) + "</textarea>" +
+    '<div class="foot"><span>' + fmtDay(Date.now()) + "</span>" +
+    '<button class="save" id="qSave">保存</button></div></div>';
+
+  const past = Object.keys(state.answers).sort().reverse().filter((k) => k !== key);
+  if (past.length) {
+    html += '<div class="daylabel">以 前 的 答 案</div>';
+    past.forEach((k) => {
+      const idx = Math.floor(new Date(k + "T00:00:00").getTime() / 86400000) % QUESTIONS.length;
+      html += '<div class="ans"><div class="d">' + k.replace(/-/g, ".") + "</div>" +
+        '<div class="q">' + esc(QUESTIONS[idx]) + "</div>" +
+        '<div class="a">' + esc(state.answers[k]) + "</div></div>";
+    });
+  }
+  pane.innerHTML = html;
+
+  $("#qSave").onclick = async () => {
+    const v = $("#qIn").value.trim();
+    if (!v) { toast("还没写"); return; }
+    state.answers[key] = v;
+    state.ansT[key] = Date.now();
+    saveMeta();
+    toast("记下了");
+    renderQ();
+    renderDays();
+  };
+}
+
+/* =========================================================
+   7. 清单
+   ========================================================= */
+function renderList() {
+  const pane = $("#pane-list");
+  const live = state.todos.filter((t) => !t.del);
+  const done = live.filter((t) => t.done).length;
+  const pct = live.length ? Math.round(done / live.length * 100) : 0;
+
+  let html = '<div class="addbar"><input id="todoIn" type="text" placeholder="想一起做的一件事…" maxlength="60">' +
+    '<button id="todoAdd">加</button></div>';
+
+  if (live.length) {
+    html += '<div class="prog"><span>' + done + " / " + live.length + " 件</span>" +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div></div>';
+  }
+
+  if (!live.length) {
+    html += '<div class="empty"><b>清单还是空的</b>去看一次海 · 一起做顿饭 · 坐一次摩天轮</div>';
+  } else {
+    live.forEach((t) => {
+      html += '<div class="todo' + (t.done ? " done" : "") + '" data-tid="' + t.id + '">' +
+        '<div class="box">' + (t.done ? "✓" : "") + "</div>" +
+        '<div class="tx">' + esc(t.text) + "</div>" +
+        '<button class="del" data-delt="' + t.id + '">×</button></div>';
+    });
+  }
+  pane.innerHTML = html;
+
+  $("#todoAdd").onclick = addTodo;
+  $("#todoIn").onkeydown = (e) => { if (e.key === "Enter") addTodo(); };
+
+  function addTodo() {
+    const el = $("#todoIn");
+    const v = el.value.trim();
+    if (!v) return;
+    state.todos.unshift({ id: "t" + Date.now(), text: v, done: false, t: Date.now() });
+    saveMeta();
+    renderList();
+  }
+
+  pane.querySelectorAll(".todo").forEach((node) => {
+    node.querySelector(".box").onclick = () => {
+      const t = state.todos.find((x) => x.id === node.dataset.tid);
+      if (!t) return;
+      t.done = !t.done;
+      t.t = Date.now();
+      saveMeta();
+      renderList();
+      renderDays();
+    };
+  });
+  pane.querySelectorAll("[data-delt]").forEach((b) => {
+    b.onclick = () => {
+      const t = state.todos.find((x) => x.id === b.dataset.delt);
+      if (t) { t.del = 1; t.t = Date.now(); }
+      saveMeta();
+      renderList();
+      renderDays();
+    };
+  });
+}
+
+/* =========================================================
+   8. 面板
+   ========================================================= */
+const sheetWrap = $("#sheetWrap");
+const sheet = $("#sheet");
+
+function closeSheet() { sheetWrap.classList.remove("show"); }
+sheetWrap.addEventListener("click", (e) => { if (e.target === sheetWrap) closeSheet(); });
+
+let pending = { type: "photo", files: [] };
+
+function openAdd() {
+  pending = { type: "photo", files: [] };
+  sheet.innerHTML =
+    '<button class="x" id="shX">×</button>' +
+    "<h3>加一条记录</h3>" +
+    '<div class="field"><label>类型</label><div class="chips" id="typeChips">' +
+      Object.keys(TYPES).map((k) => '<button class="chip' + (k === "photo" ? " on" : "") + '" data-type="' + k + '">' + TYPES[k] + "</button>").join("") +
+    "</div></div>" +
+    '<div class="field"><label>照片 / 截图</label>' +
+      '<div class="pick" id="pick">＋ 选一张图</div>' +
+      '<input type="file" id="fileIn" accept="image/*" style="display:none">' +
+      '<div class="prev" id="prev"></div></div>' +
+    '<div class="field"><label>想说的话（可不写）</label><textarea id="textIn" placeholder="今天…"></textarea></div>' +
+    '<div class="field"><label>日期</label><input type="date" id="dateIn" value="' + todayKey() + '"></div>' +
+    '<button class="go" id="saveBtn">保存</button>';
+
+  sheet.querySelectorAll("[data-type]").forEach((b) => {
+    b.onclick = () => {
+      pending.type = b.dataset.type;
+      sheet.querySelectorAll("[data-type]").forEach((x) => x.classList.toggle("on", x === b));
+    };
+  });
+
+  $("#pick").onclick = () => $("#fileIn").click();
+  $("#fileIn").onchange = (e) => {
+    pending.files = Array.from(e.target.files || []);
+    const pick = $("#pick");
+    const prev = $("#prev");
+    prev.innerHTML = "";
+    if (!pending.files.length) { pick.textContent = "＋ 选一张图"; pick.classList.remove("has"); return; }
+    pick.textContent = "已选 " + pending.files.length + " 张，点这里换";
+    pick.classList.add("has");
+    pending.files.slice(0, 4).forEach((f) => {
+      const u = URL.createObjectURL(f);
+      const img = document.createElement("img");
+      img.src = u;
+      prev.appendChild(img);
+      setTimeout(() => URL.revokeObjectURL(u), 8000);
+    });
+  };
+
+  $("#saveBtn").onclick = saveEntry;
+  $("#shX").onclick = closeSheet;
+  sheetWrap.classList.add("show");
+}
+
+async function compress(file) {
+  const max = 1600;
+  let bmp = null;
+  try { bmp = await createImageBitmap(file); } catch (e) { bmp = null; }
+  if (!bmp) {
+    bmp = await new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = rej;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  const w0 = bmp.width, h0 = bmp.height;
+  const scale = Math.min(1, max / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * scale));
+  const h = Math.max(1, Math.round(h0 * scale));
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  cv.getContext("2d").drawImage(bmp, 0, 0, w, h);
+  return await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.82));
+}
+
+async function saveEntry() {
+  const btn = $("#saveBtn");
+  btn.disabled = true;
+  btn.textContent = "保存中…";
+  const text = $("#textIn").value.trim();
+  const dateStr = $("#dateIn").value || todayKey();
+  const base = new Date(dateStr + "T" + new Date().toTimeString().slice(0, 8)).getTime();
+  const files = pending.files;
+
+  try {
+    if (!text && !files.length) { toast("写点什么或选张图"); btn.disabled = false; btn.textContent = "保存"; return; }
+
+    if (!files.length) {
+      const m = { id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), ts: base, type: pending.type, text: text, updatedAt: Date.now(), dirty: 1 };
+      state.mem.unshift(m);
+      state.mem.sort((a, b) => b.ts - a.ts);
+      if (state.persist) await Store.putMem(m);
+    } else {
+      for (let i = 0; i < files.length; i++) {
+        const blob = await compress(files[i]);
+        const pid = "p" + Date.now() + i + Math.random().toString(36).slice(2, 5);
+        const m = {
+          id: "m" + Date.now() + i + Math.random().toString(36).slice(2, 6),
+          ts: base + i * 1000, type: pending.type, text: text, photoId: pid,
+          updatedAt: Date.now(), dirty: 1
+        };
+        if (state.persist) {
+          await Store.putPhoto(pid, blob);
+          await Store.putMem(m);
+        } else {
+          m.photoBlob = blob;
+        }
+        state.mem.unshift(m);
+      }
+      state.mem.sort((a, b) => b.ts - a.ts);
+    }
+    closeSheet();
+    toast("已保存");
+    renderAll();
+  } catch (e) {
+    toast("保存失败：" + (e && e.message ? e.message : "未知"));
+    btn.disabled = false;
+    btn.textContent = "保存";
+  }
+}
+
+/* =========================================================
+   9. 设置
+   ========================================================= */
+function openSettings() {
+  const s = state.settings;
+  sheet.innerHTML =
+    '<button class="x" id="shX">×</button>' +
+    "<h3>设置</h3>" +
+    '<div class="field"><label>在一起的日子</label><input type="date" id="stStart" value="' + (s.start || todayKey()) + '"></div>' +
+    '<div class="field"><label>下次见面</label><input type="date" id="stNext" value="' + (s.next || todayKey()) + '"></div>' +
+    '<div class="field"><label>你的称呼</label><input type="text" id="stMe" value="' + esc(s.me) + '" maxlength="8"></div>' +
+    '<div class="field"><label>TA 的称呼</label><input type="text" id="stYou" value="' + esc(s.you) + '" maxlength="8"></div>' +
+    '<button class="go" id="stSave">保存</button>' +
+    '<div class="sub"><button id="stClear">清空所有记录</button></div>';
+
+  $("#stSave").onclick = async () => {
+    state.settings = {
+      start: $("#stStart").value,
+      next: $("#stNext").value,
+      me: $("#stMe").value.trim() || "我",
+      you: $("#stYou").value.trim() || "宝宝"
+    };
+    state.setT = Date.now();
+    saveMeta();
+    closeSheet();
+    toast("已设置");
+    renderAll();
+  };
+
+  $("#stClear").onclick = async () => {
+    if (!confirm("确定清空所有记录？照片也会一起删掉，不能恢复。")) return;
+    if (state.persist) {
+      for (const m of state.mem) {
+        if (m.photoId) await Store.delPhoto(m.photoId).catch(() => {});
+        await Store.delMem(m.id).catch(() => {});
+      }
+    }
+    state.mem = [];
+    state.answers = {};
+    state.todos = [];
+    saveMeta();
+    closeSheet();
+    renderAll();
+    toast("已清空");
+  };
+
+  $("#shX").onclick = closeSheet;
+  sheetWrap.classList.add("show");
+}
+
+/* =========================================================
+   10. 备份
+   ========================================================= */
+async function exportBackup() {
+  toast("正在打包…");
+  const data = {
+    v: 1,
+    exportedAt: new Date().toISOString(),
+    settings: state.settings,
+    answers: state.answers,
+    todos: state.todos,
+    mem: []
+  };
+  for (const m of state.mem) {
+    const item = { id: m.id, ts: m.ts, type: m.type, text: m.text || "" };
+    if (m.photoId) {
+      const blob = await Store.getPhoto(m.photoId).catch(() => null);
+      if (blob) item.photo = await blobToDataURL(blob);
+    } else if (m.photoBlob) {
+      item.photo = await blobToDataURL(m.photoBlob);
+    }
+    data.mem.push(item);
+  }
+  const json = JSON.stringify(data);
+  const blob = new Blob([json], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "我们-备份-" + todayKey() + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("已导出");
+}
+
+function blobToDataURL(blob) {
+  return new Promise((res) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.readAsDataURL(blob);
+  });
+}
+
+function importBackup() {
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = "application/json,.json";
+  inp.onchange = async () => {
+    const f = inp.files[0];
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!data || !Array.isArray(data.mem)) throw new Error("文件不对");
+      state.settings = data.settings || state.settings;
+      state.answers = data.answers || {};
+      state.todos = data.todos || [];
+      for (const item of data.mem) {
+        let photoId = null, photoBlob = null;
+        if (item.photo) {
+          photoBlob = await (await fetch(item.photo)).blob();
+          if (state.persist) {
+            photoId = "p" + Math.random().toString(36).slice(2);
+            await Store.putPhoto(photoId, photoBlob);
+            photoBlob = null;
+          }
+        }
+        const m = { id: item.id || "m" + Math.random(), ts: item.ts, type: item.type || "photo", text: item.text || "", photoId: photoId, photoBlob: photoBlob };
+        if (state.persist) await Store.putMem(m);
+        state.mem.push(m);
+      }
+      state.mem.sort((a, b) => b.ts - a.ts);
+      saveMeta();
+      renderAll();
+      toast("导入完成");
+    } catch (e) {
+      toast("导入失败：" + e.message);
+    }
+  };
+  inp.click();
+}
+
+/* =========================================================
+   11. 交互绑定
+   ========================================================= */
+function syncFAB() {
+  $("#fab").classList.toggle("hide", state.tab === "days");
+}
+
+document.querySelectorAll("nav.tabs button").forEach((b) => {
+  b.onclick = () => {
+    state.tab = b.dataset.tab;
+    document.querySelectorAll("nav.tabs button").forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".tabpane").forEach((p) => p.classList.toggle("on", p.id === "pane-" + state.tab));
+    $("#main").scrollTop = 0;
+    syncFAB();
+    if (state.tab !== "days") { clearInterval(state.cdTimer); state.cdTimer = null; }
+    else renderDays();
+  };
+});
+
+$("#fab").onclick = openAdd;
+$("#btnSet").onclick = openSettings;
+
+$("#main").addEventListener("click", (e) => {
+  const del = e.target.closest("[data-del]");
+  if (!del) return;
+  const id = del.dataset.del;
+  const m = state.mem.find((x) => x.id === id);
+  if (!m) return;
+  if (!confirm("删掉这条？")) return;
+  m.deleted = true;
+  m.dirty = 1;
+  m.updatedAt = Date.now();
+  if (state.persist) Store.putMem(m).catch(() => {});
+  renderAll();
+  toast("已删除");
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeSheet();
+});
+
+/* =========================================================
+   12. 云同步（GitHub 私有仓库当数据库，纯 fetch）
+   ========================================================= */
+const Sync = (function () {
+  const LSKEY = "wm-gh-v2";
+  const cfg = { owner: "1fkl1", repo: "diary-data", token: "", branch: "main" };
+  let timer = null, busy = false, lastSync = 0, lastErr = "", pushT = null;
+
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem(LSKEY) || "{}")); } catch (e) {}
+
+  function save() { try { localStorage.setItem(LSKEY, JSON.stringify(cfg)); } catch (e) {} }
+  function ready() { return !!(cfg.owner && cfg.repo && cfg.token); }
+  function api(p) { return "https://api.github.com/repos/" + cfg.owner + "/" + cfg.repo + "/contents/" + p; }
+  function H(extra) {
+    const h = {
+      Authorization: "Bearer " + cfg.token,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28"
+    };
+    if (!extra || !extra["Content-Type"]) h["Content-Type"] = "application/json";
+    return Object.assign(h, extra || {});
+  }
+
+  async function errText(res) {
+    let m = "HTTP " + res.status;
+    try {
+      const d = await res.json();
+      if (d && d.message) m = d.message;
+      if (res.status === 401) m = "令牌无效或已过期";
+      if (res.status === 404) m = "仓库或文件不存在（检查仓库名 / 是否私有仓库有权限）";
+    } catch (e) {}
+    return m;
+  }
+
+  function b64enc(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function b64dec(b64) {
+    const bin = atob(String(b64).replace(/\s/g, ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  async function ghGet(path) {
+    const res = await fetch(api(path) + "?ref=" + cfg.branch + "&t=" + Date.now(), { headers: H() });
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      if (res.status === 409) return null;
+      throw new Error(await errText(res));
+    }
+    const d = await res.json();
+    return { sha: d.sha, content: d.content || "" };
+  }
+
+  async function ghPut(path, b64, sha, message) {
+    const body = { message: message || "sync " + new Date().toISOString(), content: b64, branch: cfg.branch };
+    if (sha) body.sha = sha;
+    const res = await fetch(api(path), { method: "PUT", headers: H(), body: JSON.stringify(body) });
+    if (res.status === 409 || res.status === 422) throw new Error("CONFLICT");
+    if (!res.ok) throw new Error(await errText(res));
+    return res.json();
+  }
+
+  async function readJSON(path) {
+    const f = await ghGet(path);
+    if (!f) return { data: null, sha: null };
+    let data = null;
+    try { data = JSON.parse(b64dec(f.content)); } catch (e) { data = null; }
+    return { data: data, sha: f.sha };
+  }
+
+  async function mutateJSON(path, fn) {
+    let lastE = null;
+    for (let i = 0; i < 4; i++) {
+      const { data, sha } = await readJSON(path);
+      const base = Array.isArray(data) ? data : (data || {});
+      const out = fn(base);
+      try {
+        await ghPut(path, b64enc(JSON.stringify(out === undefined ? base : out)), sha, path + " 更新");
+        return;
+      } catch (e) {
+        lastE = e;
+        if (e.message === "CONFLICT") { await new Promise((r) => setTimeout(r, 300 * (i + 1))); continue; }
+        throw e;
+      }
+    }
+    throw lastE || new Error("写入冲突，稍后再试");
+  }
+
+  function blobToB64(blob) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(String(fr.result).split(",")[1] || "");
+      fr.onerror = rej;
+      fr.readAsDataURL(blob);
+    });
+  }
+
+  async function uploadPhoto(m) {
+    const blob = await Store.getPhoto(m.photoId).catch(() => null);
+    if (!blob) return;
+    const path = "photos/" + m.id + ".jpg";
+    const old = await ghGet(path).catch(() => null);
+    const b64 = await blobToB64(blob);
+    await ghPut(path, b64, old ? old.sha : null, "照片 " + m.id);
+    m.photoPath = path;
+  }
+
+  async function downloadPhoto(m) {
+    const f = await ghGet(m.photoPath);
+    if (!f) return;
+    const bin = atob(String(f.content).replace(/\s/g, ""));
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    const blob = new Blob([arr], { type: "image/jpeg" });
+    const pid = "p" + m.id;
+    if (state.persist) { await Store.putPhoto(pid, blob); m.photoId = pid; await Store.putMem(m); }
+    else { m.photoBlob = blob; }
+  }
+
+  function toRow(m) {
+    return {
+      id: m.id, ts: m.ts, type: m.type || "note", text: m.text || "",
+      photoPath: m.photoPath || null, deleted: !!m.deleted,
+      updatedAt: m.updatedAt || Date.now()
+    };
+  }
+
+  async function push() {
+    const dirty = state.mem.filter((m) => m.dirty);
+    if (!dirty.length) return;
+    for (const m of dirty) {
+      if (m.photoId && !m.photoPath) {
+        try { await uploadPhoto(m); } catch (e) { lastErr = "照片上传失败：" + e.message; }
+      }
+    }
+    await mutateJSON("data/memories.json", (arr) => {
+      const list = Array.isArray(arr) ? arr : [];
+      dirty.forEach((m) => {
+        const row = toRow(m);
+        const i = list.findIndex((x) => x.id === m.id);
+        if (i >= 0) list[i] = row; else list.push(row);
+      });
+      return list;
+    });
+    for (const m of dirty) {
+      m.dirty = 0;
+      if (state.persist) await Store.putMem(m);
+    }
+  }
+
+  async function pull() {
+    const { data } = await readJSON("data/memories.json");
+    const rows = Array.isArray(data) ? data : [];
+    let changed = false;
+    const need = [];
+
+    rows.forEach((r) => {
+      const rt = r.updatedAt || 0;
+      let m = state.mem.find((x) => x.id === r.id);
+      if (!m) {
+        m = Object.assign({}, r, { dirty: 0 });
+        state.mem.push(m);
+        changed = true;
+        if (state.persist) Store.putMem(m).catch(() => {});
+        if (m.photoPath && !m.photoId) need.push(m);
+        return;
+      }
+      if (rt > (m.updatedAt || 0) && !m.dirty) {
+        Object.assign(m, r, { dirty: 0 });
+        changed = true;
+        if (state.persist) Store.putMem(m).catch(() => {});
+        if (m.photoPath && !m.photoId) need.push(m);
+      }
+    });
+
+    for (const m of need.slice(0, 3)) {
+      try { await downloadPhoto(m); changed = true; } catch (e) { lastErr = "照片下载失败：" + e.message; }
+    }
+
+    if (changed) { state.mem.sort((a, b) => b.ts - a.ts); renderAll(); }
+  }
+
+  function kvLocal() {
+    return {
+      settings: { t: state.setT || 0, v: state.settings },
+      answers: Object.keys(state.answers).map((d) => ({ d: d, v: state.answers[d], t: state.ansT[d] || 0 })),
+      todos: state.todos
+    };
+  }
+
+  async function pushKV() {
+    await mutateJSON("data/state.json", () => kvLocal());
+  }
+
+  async function pullKV() {
+    const { data } = await readJSON("data/state.json");
+    if (!data) return;
+    let changed = false;
+    if (data.settings && (data.settings.t || 0) > (state.setT || 0)) {
+      state.settings = Object.assign({}, state.settings, data.settings.v || {});
+      state.setT = data.settings.t || 0;
+      changed = true;
+    }
+    (data.answers || []).forEach((a) => {
+      if ((a.t || 0) > (state.ansT[a.d] || 0)) { state.answers[a.d] = a.v; state.ansT[a.d] = a.t || 0; changed = true; }
+    });
+    (data.todos || []).forEach((rt) => {
+      const lt = state.todos.find((x) => x.id === rt.id);
+      if (!lt) { state.todos.push(rt); changed = true; }
+      else if ((rt.t || 0) > (lt.t || 0)) { Object.assign(lt, rt); changed = true; }
+    });
+    if (changed) {
+      if (state.persist) {
+        Store.putKV("settings", state.settings).catch(() => {});
+        Store.putKV("answers", state.answers).catch(() => {});
+        Store.putKV("todos", state.todos).catch(() => {});
+        Store.putKV("ansT", state.ansT).catch(() => {});
+        Store.putKV("setT", state.setT).catch(() => {});
+      }
+      renderAll();
+    }
+  }
+
+  async function now(silent) {
+    if (!ready() || busy) return;
+    busy = true;
+    lastErr = "";
+    try {
+      await push();
+      await pull();
+      await pushKV();
+      await pullKV();
+      lastSync = Date.now();
+      if (!silent) toast("同步完成");
+    } catch (e) {
+      lastErr = e.message || "同步失败";
+      if (!silent) toast(lastErr);
+    } finally {
+      busy = false;
+      updateStatus();
+    }
+  }
+
+  function pushSoon() {
+    clearTimeout(pushT);
+    pushT = setTimeout(() => { now(true); }, 3000);
+  }
+
+  function updateStatus() {
+    const el = document.getElementById("syncState");
+    if (!el) return;
+    if (!cfg.token) { el.textContent = "未连接"; return; }
+    if (lastErr) { el.textContent = "出错 · 点开看"; return; }
+    if (!lastSync) { el.textContent = "已连接"; return; }
+    const d = new Date(lastSync);
+    el.textContent = "上次 " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+
+  function init() {
+    if (!ready()) { updateStatus(); return; }
+    now(true);
+    clearInterval(timer);
+    timer = setInterval(() => { if (!document.hidden) now(true); }, 45000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) now(true); });
+  }
+
+  async function whoami() {
+    const res = await fetch("https://api.github.com/user", { headers: H() });
+    if (!res.ok) throw new Error(await errText(res));
+    return res.json();
+  }
+
+  async function ensureRepo() {
+    const me = await whoami();
+    cfg.owner = me.login;
+    save();
+    const res = await fetch("https://api.github.com/repos/" + me.login + "/" + cfg.repo, { headers: H() });
+    if (res.ok) return me.login;
+    const cr = await fetch("https://api.github.com/user/repos", {
+      method: "POST", headers: H(),
+      body: JSON.stringify({ name: cfg.repo, private: true, auto_init: true, description: "我们 · 数据" })
+    });
+    if (!cr.ok) throw new Error("建仓库失败：" + (await errText(cr)));
+    await new Promise((r) => setTimeout(r, 1500));
+    return me.login;
+  }
+
+  return {
+    cfg: cfg, ready: ready, init: init, now: now, pushSoon: pushSoon, updateStatus: updateStatus,
+    save: save, ensureRepo: ensureRepo, whoami: whoami, errors: () => lastErr
+  };
+})();
+
+function openSync() {
+  const s = Sync.cfg;
+  sheet.innerHTML =
+    '<button class="x" id="shX">×</button>' +
+    "<h3>云同步</h3>" +
+    '<div class="field"><label>GitHub 用户名</label><input type="text" id="syOwner" value="' + esc(s.owner) + '" placeholder="留空则自动识别"></div>' +
+    '<div class="field"><label>仓库名</label><input type="text" id="syRepo" value="' + esc(s.repo) + '"></div>' +
+    '<div class="field"><label>令牌（ghp_ 开头）</label><textarea id="syToken" placeholder="ghp_...">' + esc(s.token) + "</textarea></div>" +
+    '<button class="go" id="syConnect">保存并连接</button>' +
+    '<div class="sub"><button id="syNow">立即同步</button><button id="syMake">建私有仓库</button></div>' +
+    '<p style="font-size:11.5px;line-height:1.9;color:rgba(255,244,226,.45);margin:14px 0 0">' +
+    "状态：" + (Sync.errors() ? esc(Sync.errors()) : (s.token ? "已配置" : "未配置")) +
+    "<br>两台设备填同样的仓库名和令牌，就能互相看到。</p>";
+
+  $("#shX").onclick = closeSheet;
+  $("#syConnect").onclick = async () => {
+    s.owner = $("#syOwner").value.trim();
+    s.repo = $("#syRepo").value.trim() || "diary-data";
+    s.token = $("#syToken").value.trim();
+    Sync.save();
+    try {
+      const me = await Sync.whoami();
+      if (!s.owner) { s.owner = me.login; Sync.save(); }
+      toast("已连接：" + me.login);
+      openSync();
+      Sync.init();
+    } catch (e) { toast("连接失败：" + e.message); }
+  };
+  $("#syMake").onclick = async () => {
+    try {
+      s.token = $("#syToken").value.trim() || s.token;
+      s.repo = $("#syRepo").value.trim() || "diary-data";
+      Sync.save();
+      const login = await Sync.ensureRepo();
+      toast("仓库已就绪：" + login + "/" + s.repo);
+      openSync();
+    } catch (e) { toast("建库失败：" + e.message); }
+  };
+  $("#syNow").onclick = () => { Sync.init(); Sync.now(); };
+  sheetWrap.classList.add("show");
+}
+
+boot();
+</script>
+</body>
+</html>
