@@ -170,6 +170,30 @@ main::-webkit-scrollbar{display:none}
 .star.l2 .lbl{color:var(--gold);font-size:11px}
 .star:active b{transform:translate(-50%,-50%) scale(1.5)}
 
+
+/* ---------- 重点日的名字 ---------- */
+.nm{position:absolute;left:16px;top:-11px;white-space:nowrap;pointer-events:none;
+  font-size:12px;font-weight:600;letter-spacing:.02em;
+  background:linear-gradient(90deg,var(--gold) 0%,#e58aa8 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  color:transparent}
+.nm .nd{display:block;font-size:9.5px;font-weight:400;letter-spacing:.10em;
+  -webkit-text-fill-color:rgba(var(--ink),.42);color:rgba(var(--ink),.42);margin-top:2px}
+.star.l2 .nm{font-size:13.5px}
+
+/* 卡片里的名字 */
+.mname{font-size:15px;font-weight:700;letter-spacing:.01em;margin:2px 15px 0;
+  background:linear-gradient(90deg,var(--gold) 0%,#e58aa8 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.mname .md{display:inline-block;font-weight:400;font-size:11px;letter-spacing:.08em;
+  -webkit-text-fill-color:rgba(var(--ink),.42);margin-left:8px}
+
+/* 详情页编辑行 */
+.erow{display:flex;gap:8px;margin-top:10px}
+.erow input{flex:1;min-width:0;padding:11px 13px;border-radius:12px;border:1px solid var(--line2);
+  background:rgba(var(--ink),.03);color:var(--cream);font-size:14px;outline:none}
+.erow input::placeholder{color:rgba(var(--ink),.28)}
+
 /* ---------- 单条详情 ---------- */
 .dt{font-size:11px;letter-spacing:.14em;color:var(--muted);margin:2px 0 14px}
 .dtimg{width:100%;max-height:52vh;object-fit:contain;border-radius:14px;background:rgba(var(--ink),.05);margin-bottom:14px}
@@ -734,6 +758,8 @@ function cardHTML(m) {
     '<button class="del" data-del="' + m.id + '" aria-label="删除">×</button></div>' +
     (m.photoId ? '<img data-pid="' + m.photoId + '" alt="" loading="lazy">'
       : (m.photoBlob ? '<img data-mid="' + m.id + '" alt="" loading="lazy">' : "")) +
+    (m.title ? '<div class="mname">' + esc(m.title) +
+      (m.date ? '<span class="md">' + m.date.replace(/-/g, ".") + "</span>" : "") + "</div>" : "") +
     (m.text ? '<div class="body">' + esc(m.text) + "</div>" : "") +
     "</article>";
 }
@@ -770,29 +796,52 @@ function bindBar() {
 }
 
 /* ---------- 星链：每颗星 == 一条记录 ---------- */
-function chainHTML(list) {
-  const gap = 74;
-  const top = 34;
-  const H = top * 2 + Math.max(0, list.length - 1) * gap;
-  const pts = list.map((m, i) => {
-    const x = 50 + Math.sin(i * 0.62 + 0.4) * 27;
-    return { m: m, x: x, y: top + i * gap };
-  });
+function effTime(m) {
+  /* 有备注日期就按备注走，否则按记录时间 */
+  if (m.date) {
+    const d = new Date(m.date + "T00:00:00");
+    if (!isNaN(d.getTime())) return d.getTime();
+  }
+  return m.ts;
+}
 
-  let path = "M " + pts.map((p) => p.x.toFixed(2) + " " + p.y).join(" L ");
+function chainHTML(list) {
+  const sorted = list.slice().sort((a, b) => effTime(b) - effTime(a));  /* 新的在上 */
+  const top = 40;
+  const pts = [];
+  let y = top;
+  sorted.forEach((m, i) => {
+    if (i > 0) {
+      const gapDays = Math.max(1, Math.round(Math.abs(effTime(sorted[i - 1]) - effTime(m)) / 86400000));
+      /* 间隔按日期的对数伸缩：隔一天挨着，隔一年拉开 */
+      y += Math.min(132, 52 + Math.log2(1 + gapDays) * 20);
+    }
+    pts.push({ m: m, x: 50 + Math.sin(i * 0.62 + 0.4) * 27, y: y });
+  });
+  const H = Math.round(y + top);
+
+  let d = "M " + pts[0].x.toFixed(2) + " " + pts[0].y;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    d += " C " + a.x.toFixed(2) + " " + (a.y + 26) + ", " + b.x.toFixed(2) + " " + (b.y - 26) +
+         ", " + b.x.toFixed(2) + " " + b.y;
+  }
+
   const stars = pts.map((p) => {
     const lv = Math.min(2, p.m.star || 0);
-    const label = lv === 2 ? "紀 念" : lv === 1 ? "重 点" : "";
+    const nm = p.m.title ? '<span class="nm">' + esc(p.m.title) +
+      '<span class="nd">' + (p.m.date || "").replace(/-/g, ".") + "</span></span>" : "";
     return '<div class="star l' + lv + '" data-open="' + p.m.id + '" style="left:' + p.x.toFixed(2) + '%;top:' + p.y + 'px">' +
-      (lv === 2 ? "<i></i><i class='h'></i>" : "") +
-      "<b></b>" +
-      (label ? '<span class="lbl">' + label + "</span>" : "") +
-      "</div>";
+      (lv === 2 ? "<i></i><i class='h'></i>" : "") + "<b></b>" + nm + "</div>";
   }).join("");
 
   return '<div class="chain" style="height:' + H + 'px">' +
     '<svg height="' + H + '" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' +
-    '<path d="' + path + '" fill="none" stroke="rgba(200,170,120,.18)" stroke-width="1" vector-effect="non-scaling-stroke"/>' +
+    '<defs><linearGradient id="cl" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="rgba(217,154,53,.45)"/>' +
+    '<stop offset=".55" stop-color="rgba(240,140,170,.32)"/>' +
+    '<stop offset="1" stop-color="rgba(217,154,53,.20)"/></linearGradient></defs>' +
+    '<path d="' + d + '" fill="none" stroke="url(#cl)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>' +
     "</svg>" + stars + "</div>";
 }
 
@@ -807,37 +856,56 @@ function openStar(id) {
   const m = state.mem.find((x) => x.id === id);
   if (!m) return;
   const lv = m.star || 0;
+  const day = m.date || new Date(m.ts).toISOString().slice(0, 10);
+
   sheet.innerHTML =
     '<button class="x" id="shX">×</button>' +
     "<h3>" + fmtDay(m.ts) + "</h3>" +
     '<div class="dt">' + fmtTime(m.ts) + " · " + (TYPES[m.type] || "记录") + "</div>" +
     '<div id="dtPhoto"></div>' +
     (m.text ? '<div class="dttext">' + esc(m.text) + "</div>" : '<div class="dttext" style="color:var(--muted)">这条没有文字</div>') +
+    '<div class="field" style="margin-top:20px"><label>给这一天起个名字</label>' +
+    '<div class="erow"><input id="dtName" placeholder="比如：第一次见面" maxlength="14" value="' + esc(m.title || "") + '"></div></div>' +
+    '<div class="field"><label>备注日期</label>' +
+    '<div class="erow"><input type="date" id="dtDate" value="' + day + '"><button class="go" id="dtSave" style="flex:0 0 84px;margin:0;padding:11px">保存</button></div></div>' +
     '<div class="starrow">' +
-    '<button id="stLv' + lv + '" class="on">' + (lv === 2 ? "✦ 纪念" : lv === 1 ? "★ 重点" : "☆ 普通") + "</button>" +
+    '<button id="stLv" class="' + (lv ? "on" : "") + '">' + (lv === 2 ? "✦ 纪念" : lv === 1 ? "★ 重点" : "☆ 普通") + "</button>" +
     '<button id="stCycle">切换重点</button>' +
     "</div>" +
     '<div class="sub"><button id="stDel">删除这条</button></div>';
 
   $("#shX").onclick = closeSheet;
-  $("#stCycle").onclick = () => {
-    m.star = ((m.star || 0) + 1) % 3;
+
+  const persist = () => {
     m.updatedAt = Date.now();
     m.dirty = 1;
     if (state.persist) Store.putMem(m).catch(() => {});
     if (window.Sync && Sync.ready()) Sync.pushSoon();
+  };
+
+  $("#dtSave").onclick = () => {
+    m.title = ($("#dtName").value || "").trim();
+    m.date = $("#dtDate").value || "";
+    if (m.title && !m.star) m.star = 1;
+    persist();
+    toast("已保存");
+    closeSheet();
+    renderAll();
+  };
+
+  $("#stCycle").onclick = () => {
+    m.star = ((m.star || 0) + 1) % 3;
+    persist();
     toast(m.star === 2 ? "已标为纪念" : m.star === 1 ? "已标为重点" : "已取消标记");
     closeSheet();
     renderAll();
   };
+
   $("#stDel").onclick = async () => {
     if (!confirm("删除这条？")) return;
     m.deleted = true;
-    m.updatedAt = Date.now();
-    m.dirty = 1;
+    persist();
     if (m.photoId) Store.delPhoto(m.photoId).catch(() => {});
-    if (state.persist) Store.putMem(m).catch(() => {});
-    if (window.Sync && Sync.ready()) Sync.pushSoon();
     closeSheet();
     renderAll();
   };
@@ -898,7 +966,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V17 · 更亮</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V18 · 命名</p>';
 
   pane.innerHTML = html;
 
@@ -1605,7 +1673,7 @@ const Sync = (function () {
   function toRow(m) {
     return {
       id: m.id, ts: m.ts, type: m.type || "note", text: m.text || "",
-      photoPath: m.photoPath || null, star: m.star || 0, deleted: !!m.deleted,
+      photoPath: m.photoPath || null, star: m.star || 0, title: m.title || "", date: m.date || "", deleted: !!m.deleted,
       updatedAt: m.updatedAt || Date.now()
     };
   }
