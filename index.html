@@ -1012,7 +1012,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V21 · 可删</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V22 · 自愈</p>';
 
   pane.innerHTML = html;
 
@@ -1561,7 +1561,7 @@ document.addEventListener("keydown", (e) => {
 const Sync = (function () {
   const LSKEY = "wm-gh-v2";
   const cfg = { owner: "1fkl1", repo: "diary-data", token: "", branch: "main" };
-  let timer = null, busy = false, lastSync = 0, lastErr = "", pushT = null;
+  let timer = null, busy = false, lastSync = 0, lastErr = "", pushT = null, retryT = null, failCount = 0;
 
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(LSKEY) || "{}")); } catch (e) {}
 
@@ -1612,13 +1612,16 @@ const Sync = (function () {
   }
 
   async function errText(res) {
-    let m = "HTTP " + res.status;
+    let detail = "";
     try {
       const d = await res.json();
-      if (d && d.message) m = d.message;
-      if (res.status === 401) m = "令牌无效或已过期";
-      if (res.status === 404) m = "仓库或文件不存在（检查仓库名 / 是否私有仓库有权限）";
+      if (d && d.message) detail = d.message;
     } catch (e) {}
+    let m = "HTTP " + res.status + (detail ? " · " + detail : "");
+    if (res.status === 401) m = "401 · 令牌无效或已过期";
+    else if (res.status === 403) m = "403 · " + (detail || "被拒绝（可能是权限或频率限制）");
+    else if (res.status === 404) m = "404 · 仓库或文件不存在（检查仓库名 / 私有仓库权限）";
+    else if (res.status === 409 || res.status === 422) m = "409 · 冲突，正在重试";
     return m;
   }
 
@@ -1870,16 +1873,24 @@ const Sync = (function () {
       await pushKV();
       await pullKV();
       lastSync = Date.now();
+      failCount = 0;
       if (!silent) {
         toast("同步完成");
         try { Fx.burst(document.getElementById("btnSync") || document.body, 18); } catch (e) {}
       }
     } catch (e) {
       lastErr = e.message || "同步失败";
+      failCount++;
       if (!silent) toast(lastErr);
     } finally {
       busy = false;
       updateStatus();
+      /* 失败就自己重试，指数退避，最多 15 秒一次，别干等 45 秒 */
+      clearTimeout(retryT);
+      if (lastErr && failCount < 8) {
+        retryT = setTimeout(() => { if (!document.hidden) now(true); },
+          Math.min(15000, 2500 * Math.pow(1.8, failCount - 1)));
+      }
     }
   }
 
@@ -1891,11 +1902,18 @@ const Sync = (function () {
   function updateStatus() {
     const el = document.getElementById("syncState");
     if (!el) return;
-    if (!cfg.token) { el.textContent = "未连接"; return; }
-    if (lastErr) { el.textContent = "出错 · 点开看"; return; }
+    if (!cfg.token) { el.textContent = "未设置"; return; }
+    const hhmm = (ts) => {
+      const d = new Date(ts);
+      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    };
+    if (lastErr) {
+      const tail = failCount > 1 ? "（第 " + failCount + " 次）" : "";
+      el.textContent = "出错" + tail + (lastSync ? " · 上次 " + hhmm(lastSync) : "") + " · 点开看";
+      return;
+    }
     if (!lastSync) { el.textContent = "已连接"; return; }
-    const d = new Date(lastSync);
-    el.textContent = "上次 " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    el.textContent = "已同步 · " + hhmm(lastSync);
   }
 
   async function restore() {
@@ -1938,7 +1956,7 @@ const Sync = (function () {
 
   return {
     cfg: cfg, ready: ready, init: init, now: now, pushSoon: pushSoon, updateStatus: updateStatus,
-    save: save, ensureRepo: ensureRepo, whoami: whoami, errors: () => lastErr,
+    save: save, ensureRepo: ensureRepo, whoami: whoami, errors: () => lastErr, lastOk: () => lastSync,
     keyLink: keyLink, storageOK: storageOK
   };
 })();
