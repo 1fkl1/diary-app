@@ -1355,9 +1355,9 @@ function chainHTML(list) {
       /* 全部算成具体值内联，老内核也认 */
       const night = document.body.dataset.theme === "night";
       const core = night
-        ? (lv === 0 ? hslHex(hue, 70, 80) : "#ffffff")
+        ? hslHex(hue, 88, lv === 0 ? 80 : 84)
         : hslHex(hue, 74, 44 + lv * 4);
-      const glowCol = night ? "#ffffff" : hslHex(hue, 82, 58);
+      const glowCol = night ? hslHex(hue, 92, 66) : hslHex(hue, 82, 58);
       const size = Math.max(2, Math.round((lv === 2 ? 7 : lv === 1 ? 5 : 3) * bri));
       let bstyle = "width:" + size + "px;height:" + size + "px;background:" + core +
         ";animation-duration:" + twd + "s;animation-delay:" + twdel + "s";
@@ -1572,8 +1572,8 @@ function openStar(id) {
     const b = +$("#dtBri").value / 100;
     const pv = $("#dtPv");
     if (!pv) return;
-    pv.style.background = "hsl(" + h + " 84% 58%)";
-    pv.style.boxShadow = "0 0 " + (12 * b) + "px " + (3 * b) + "px hsl(" + h + " 88% 60% / .6)";
+    pv.style.background = hslHex(h, 84, 58);
+    pv.style.boxShadow = "0 0 " + (12 * b) + "px " + (3 * b) + "px " + hexRgba(hslHex(h, 88, 60), 0.6);
     pv.style.transform = "scale(" + b + ")";
     $("#dtPvTxt").textContent = h + "° · " + Math.round(b * 100) + "%";
     m.hue = h;
@@ -1783,7 +1783,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">…</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V55 · 分明</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V56 · 复色</p>';
 
   pane.innerHTML = html;
 
