@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="我们">
+<meta name="apple-mobile-web-app-title" content="ix">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>我们</title>
+<title>ix</title>
 <style>
 :root{
   --bg:#080b16; --panel:#0f1426; --panel2:#141a30;
@@ -322,7 +322,7 @@ nav.tabs button.on{color:var(--gold)}
 <body>
 
 <header class="top">
-  <div class="brand">我 们<small>FOR US</small></div>
+  <div class="brand">i x<small>FOR US</small></div>
   <div class="spacer"></div>
   <button class="iconbtn" id="btnSet" aria-label="设置">⚙</button>
 </header>
@@ -1078,7 +1078,7 @@ async function exportBackup() {
   const blob = new Blob([json], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "我们-备份-" + todayKey() + ".json";
+  a.download = "ix-备份-" + todayKey() + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast("已导出");
