@@ -1169,7 +1169,7 @@ function calHTML() {
   const n = new Date(y, mo + 1, 0).getDate();
   const todayK = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate();
   let cells = "";
-  for (let i = 0; i < startW; i++) cells += '<span class="cd blank"></span>';
+  for (let i = 0; i < startW; i++) cells += '<span class="cday blank"></span>';
   for (let d = 1; d <= n; d++) {
     const k = y + "-" + mo + "-" + d;
     cells += '<button class="cday' + (days[k] ? " has" : "") + (k === todayK ? " today" : "") +
