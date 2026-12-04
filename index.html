@@ -268,7 +268,7 @@ main::-webkit-scrollbar{display:none}
 .convo .bub .tm{display:block;font-size:10px;margin-top:6px;color:rgba(var(--ink),.35);letter-spacing:.06em}
 
 /* ---------- 星链空间（DOM 版） ---------- */
-.chainsky{position:relative;height:calc(100dvh - 148px);min-height:420px;margin:4px 0 0;
+.chainsky{position:relative;height:calc(100vh - 148px);height:calc(100dvh - 148px);min-height:420px;margin:4px 0 0;
   border-radius:22px;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;
   background:radial-gradient(120% 80% at 50% 0%,rgba(var(--gold-rgb),.06),transparent 72%)}
 .chainsky .space{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
@@ -277,37 +277,18 @@ main::-webkit-scrollbar{display:none}
 
 .cs3{position:absolute;width:0;height:0;cursor:pointer}
 .cs3 b{position:absolute;left:0;top:0;border-radius:50%;background:#fff;
-  transform:translate(-50%,-50%);
-  animation:tw3 var(--twd,4s) ease-in-out infinite;animation-delay:var(--twdel,0s)}
+  transform:translate(-50%,-50%);animation:tw3 4s ease-in-out infinite}
+.cs3 i{position:absolute;left:0;top:0;transform:translate(-50%,-50%);
+  animation:tw3 4s ease-in-out infinite}
 @keyframes tw3{0%,100%{opacity:.35}50%{opacity:1}}
-.cs3.l0 b{width:calc(3px * var(--k,1));height:calc(3px * var(--k,1));
-  background:hsl(var(--hue,38) 72% 46%)}
-.cs3.l1 b{width:calc(5px * var(--k,1));height:calc(5px * var(--k,1));background:hsl(var(--hue,38) 75% 48%);
-  box-shadow:0 0 calc(8px * var(--k,1)) calc(2px * var(--k,1)) hsl(var(--hue,38) 80% 60% / .35)}
-.cs3.l2 b{width:calc(7px * var(--k,1));height:calc(7px * var(--k,1));background:hsl(var(--hue,38) 78% 52%);
-  box-shadow:0 0 calc(12px * var(--k,1)) calc(3px * var(--k,1)) hsl(var(--hue,38) 82% 60% / .45),
-             0 0 calc(26px * var(--k,1)) calc(9px * var(--k,1)) hsl(var(--hue,38) 80% 60% / .18)}
-.cs3.l2 i{position:absolute;left:0;top:0;width:1px;height:34px;margin:-17px 0 0 -0.5px;
-  background:linear-gradient(180deg,transparent,hsl(var(--hue,38) 80% 50% / .75),transparent);
-  animation:tw3 var(--twd,4s) ease-in-out infinite;animation-delay:var(--twdel,0s)}
-.cs3.l2 i.h{width:34px;height:1px;margin:-0.5px 0 0 -17px;
-  background:linear-gradient(90deg,transparent,hsl(var(--hue,38) 80% 50% / .75),transparent)}
-body[data-theme="night"] .cs3 b{background:#fff}
-body[data-theme="night"] .cs3.l0 b{background:hsl(var(--hue,38) 70% 80%)}
-body[data-theme="night"] .cs3.l1 b{box-shadow:0 0 calc(8px * var(--k,1)) calc(2px * var(--k,1)) hsl(var(--hue,38) 90% 66% / .45)}
-body[data-theme="night"] .cs3.l2 b{box-shadow:0 0 calc(12px * var(--k,1)) calc(3px * var(--k,1)) hsl(var(--hue,38) 94% 68% / .6),0 0 calc(30px * var(--k,1)) calc(10px * var(--k,1)) hsl(var(--hue,38) 92% 60% / .22)}
-body[data-theme="night"] .cs3.l2 i{background:linear-gradient(180deg,transparent,hsl(var(--hue,38) 94% 80% / .8),transparent)}
-body[data-theme="night"] .cs3.l2 i.h{background:linear-gradient(90deg,transparent,hsl(var(--hue,38) 94% 80% / .8),transparent)}
-
 .cs3 .nm3{position:absolute;left:10px;top:-8px;white-space:nowrap;font-size:11.5px;font-weight:600;
-  color:hsl(var(--hue,38) 80% 46%);display:none;pointer-events:none}
-body[data-theme="night"] .cs3 .nm3{color:hsl(var(--hue,38) 90% 76%)}
+  color:#8a6a3a;display:none;pointer-events:none}
 .cs3.l2 .nm3{display:block;font-size:13px}
 .space.zoomed .cs3 .nm3{display:block}
-.cs3 .nd3{display:block;font-size:9px;font-weight:400;color:rgba(var(--ink),.4);margin-top:2px}
+.cs3 .nd3{display:block;font-size:9px;font-weight:400;color:rgba(120,100,90,.75);margin-top:2px}
 .cs3.ping b{animation:ping3 .9s ease-out 2}
-@keyframes ping3{0%{box-shadow:0 0 0 0 hsl(var(--hue,38) 94% 70% / .8)}100%{box-shadow:0 0 0 26px hsl(var(--hue,38) 94% 70% / 0)}}
-.chainline{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+@keyframes ping3{0%{box-shadow:0 0 0 0 rgba(255,190,120,.8)}100%{box-shadow:0 0 0 26px rgba(255,190,120,0)}}
+.chainline{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}.chainline{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 
 /* 调色滑块 *//* 调色滑块 */
 .huebar,.bribar{-webkit-appearance:none;appearance:none;width:100%;height:12px;border-radius:8px;
@@ -878,6 +859,7 @@ function renderAll() {
 function applyTheme() {
   const th = state.settings && state.settings.theme === "night" ? "night" : "day";
   if (document.body.dataset.theme !== th) document.body.dataset.theme = th;
+  try { if (window.renderAll && state && state.mem) renderAll(); } catch (e) {}
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute("content", th === "night" ? "#080b16" : "#fbf5f1");
 }
@@ -1148,7 +1130,7 @@ function chainHTML(list) {
   });
 
   let inner = '<svg class="chainline" width="' + W + '" height="' + H + '">' +
-    '<path d="' + d + '" fill="none" stroke="rgba(var(--gold-rgb),.30)" stroke-width="1.1"/></svg>';
+    '<path d="' + d + '" fill="none" stroke="' + (document.body.dataset.theme === "night" ? "rgba(246,199,110,.30)" : "rgba(176,124,66,.30)") + '" stroke-width="1.1"/></svg>';
 
   pts.forEach((p) => {
     const n = p.g.list.length;
@@ -1170,12 +1152,34 @@ function chainHTML(list) {
       const bri = Math.max(0.6, Math.min(2.2, (m.bri == null ? 100 : m.bri) / 100));
       const twd = (2.6 + (idHash(m.id) % 30) / 10).toFixed(1);
       const twdel = "-" + ((idHash(m.id) % 40) / 10).toFixed(1);
+
+      /* 全部算成具体值内联，老内核也认 */
+      const night = document.body.dataset.theme === "night";
+      const core = night
+        ? (lv === 0 ? hslHex(hue, 70, 80) : "#ffffff")
+        : hslHex(hue, 74, 44 + lv * 4);
+      const glowCol = night ? "#ffffff" : hslHex(hue, 82, 58);
+      const size = Math.max(2, Math.round((lv === 2 ? 7 : lv === 1 ? 5 : 3) * bri));
+      let bstyle = "width:" + size + "px;height:" + size + "px;background:" + core +
+        ";animation-duration:" + twd + "s;animation-delay:" + twdel + "s";
+      if (lv === 1) bstyle += ";box-shadow:0 0 " + Math.round(8 * bri) + "px " + Math.round(2 * bri) + "px " + hexRgba(glowCol, night ? 0.40 : 0.32);
+      if (lv === 2) bstyle += ";box-shadow:0 0 " + Math.round(12 * bri) + "px " + Math.round(3 * bri) + "px " + hexRgba(glowCol, night ? 0.55 : 0.42) +
+        ",0 0 " + Math.round(28 * bri) + "px " + Math.round(9 * bri) + "px " + hexRgba(glowCol, night ? 0.20 : 0.16);
+
+      let spikes = "";
+      if (lv === 2) {
+        const sc = hexRgba(night ? "#ffffff" : hslHex(hue, 80, 48), 0.75);
+        const L = Math.round(34 * bri);
+        spikes = "<i style='width:1px;height:" + L + "px;background:linear-gradient(180deg,rgba(255,255,255,0)," + sc + ",rgba(255,255,255,0));animation-duration:" + twd + "s;animation-delay:" + twdel + "s'></i>" +
+          "<i style='width:" + L + "px;height:1px;background:linear-gradient(90deg,rgba(255,255,255,0)," + sc + ",rgba(255,255,255,0));animation-duration:" + twd + "s;animation-delay:" + twdel + "s'></i>";
+      }
+
       const nm = m.title
-        ? '<span class="nm3">' + esc(m.title) + (m.date ? '<span class="nd3">' + m.date.replace(/-/g, ".") + "</span>" : "") + "</span>"
+        ? '<span class="nm3" style="color:' + (night ? hslHex(hue, 88, 76) : hslHex(hue, 70, 40)) + '">' + esc(m.title) +
+          (m.date ? '<span class="nd3">' + m.date.replace(/-/g, ".") + "</span>" : "") + "</span>"
         : "";
-      inner += '<div class="cs3 l' + lv + '" data-open="' + m.id + '" style="left:' + sx.toFixed(1) + "px;top:" + sy.toFixed(1) +
-        "px;--hue:" + hue + ";--k:" + bri.toFixed(2) + ";--twd:" + twd + "s;--twdel:" + twdel + 's">' +
-        (lv === 2 ? "<i></i><i class='h'></i>" : "") + "<b></b>" + nm + "</div>";
+      inner += '<div class="cs3 l' + lv + '" data-open="' + m.id + '" style="left:' + sx.toFixed(1) + "px;top:" + sy.toFixed(1) + 'px">' +
+        spikes + "<b style='" + bstyle + "'></b>" + nm + "</div>";
     });
   });
 
@@ -1200,6 +1204,21 @@ function bindChain(pane, list) {
     Chain._view = { tx: tx, ty: ty, z: z };
   };
   apply();
+
+  try {
+    const dbg = document.createElement("div");
+    dbg.style.cssText = "position:fixed;left:6px;right:6px;bottom:86px;z-index:9998;background:rgba(20,20,30,.85);" +
+      "color:#9f9;font-size:10px;line-height:1.5;padding:6px 8px;border-radius:8px;white-space:pre-wrap;pointer-events:none";
+    document.body.appendChild(dbg);
+    const ua = (navigator.userAgent.match(/Chrome\/[0-9.]+/) || ["ua?"])[0];
+    const report = () => {
+      dbg.textContent = "sky=" + sky.clientWidth + "x" + sky.clientHeight +
+        " space=" + space.offsetWidth + "x" + space.offsetHeight +
+        " z=" + z.toFixed(2) + " 星=" + space.querySelectorAll(".cs3").length + " | " + ua;
+    };
+    report();
+    setTimeout(report, 1200);
+  } catch (e) {}
 
   sky.addEventListener("touchstart", (e) => {
     if (e.touches.length === 2) {
@@ -1400,6 +1419,22 @@ function openStar(id) {
 }
 
 /* ---------- 同一天：当成一场对话看 ---------- */
+/* HSL -> #rrggbb，老内核也认 */
+function hslHex(h, s, l) {
+  s /= 100; l /= 100;
+  const k = (n) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const to = (x) => Math.round(255 * x).toString(16).padStart(2, "0");
+  return "#" + to(f(0)) + to(f(8)) + to(f(4));
+}
+function hexRgba(hex, a) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+}
+
 function dayStampOf(ts) {
   const d = new Date(ts);
   return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
@@ -1507,7 +1542,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V39 · 配平</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V40 · 兼容</p>';
 
   pane.innerHTML = html;
 
