@@ -485,6 +485,26 @@ nav.tabs button.on{color:var(--gold)}
   margin:0 0 14px;padding:12px 15px;border-radius:14px;font-size:12px;line-height:1.8;
   border:1px solid rgba(255,140,150,.3);background:rgba(255,120,140,.08);color:#ffc2cb;
 }
+/* ---------- 可爱确认弹窗 ---------- */
+.cute-overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.35);
+  display:flex;align-items:center;justify-content:center;opacity:0;
+  transition:opacity .2s ease;pointer-events:none}
+.cute-overlay.show{opacity:1;pointer-events:auto}
+.cute-box{background:var(--panel);border-radius:22px;padding:28px 24px 22px;
+  max-width:300px;width:88%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.18);
+  transform:scale(.9);transition:transform .2s ease}
+.cute-overlay.show .cute-box{transform:scale(1)}
+.cute-face{font-size:42px;line-height:1.2;margin-bottom:8px;
+  animation:cuteShake .6s ease-in-out infinite alternate}
+@keyframes cuteShake{0%{transform:rotate(-3deg)}100%{transform:rotate(3deg)}}
+.cute-msg{font-size:15px;color:var(--ink);line-height:1.6;margin-bottom:18px;font-weight:500}
+.cute-btns{display:flex;gap:10px;justify-content:center}
+.cute-btns button{flex:1;padding:11px 0;border-radius:14px;border:none;font-size:14px;
+  font-weight:600;cursor:pointer;transition:transform .1s}
+.cute-btns button:active{transform:scale(.96)}
+.cute-no{background:rgba(var(--ink),.06);color:var(--ink)}
+.cute-yes{background:linear-gradient(135deg,#ff8a8a,#ff6b6b);color:#fff}
+
 </style>
 </head>
 <body>
@@ -518,6 +538,31 @@ nav.tabs button.on{color:var(--gold)}
 <div class="toast" id="toast"></div>
 
 <script>
+/* 可爱确认弹窗：替代丑陋的原生 confirm */
+function cuteConfirm(msg, face) {
+  face = face || "(｡•́︿•̀｡)";
+  return new Promise(function (resolve) {
+    var ov = document.createElement("div");
+    ov.className = "cute-overlay";
+    ov.innerHTML = '<div class="cute-box">' +
+      '<div class="cute-face">' + face + '</div>' +
+      '<div class="cute-msg">' + msg + '</div>' +
+      '<div class="cute-btns">' +
+      '<button class="cute-no">不要了</button>' +
+      '<button class="cute-yes">删掉吧</button>' +
+      '</div></div>';
+    document.body.appendChild(ov);
+    requestAnimationFrame(function () { ov.classList.add("show"); });
+    ov.querySelector(".cute-no").onclick = function () { close(); resolve(false); };
+    ov.querySelector(".cute-yes").onclick = function () { close(); resolve(true); };
+    ov.addEventListener("click", function (e) { if (e.target === ov) { close(); resolve(false); } });
+    function close() {
+      ov.classList.remove("show");
+      setTimeout(function () { ov.remove(); }, 220);
+    }
+  });
+}
+
 "use strict";
 
 /* =========================================================
@@ -1469,7 +1514,7 @@ function openStar(id) {
   };
 
   $("#stDel").onclick = async () => {
-    if (!confirm("删除这条？")) return;
+    if (!(await cuteConfirm("真的要删掉这条吗？<br>删了就找不回来了…", "(；′⌒`)"))) return;
     m.deleted = true;
     persist();
     if (m.photoId) Store.delPhoto(m.photoId).catch(() => {});
@@ -1598,7 +1643,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V30 · 修复</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V31 · 颜文字</p>';
 
   pane.innerHTML = html;
 
@@ -1991,7 +2036,7 @@ function openSettings() {
   $("#stNight").onclick = () => setTheme("night");
 
   $("#stClear").onclick = async () => {
-    if (!confirm("确定清空所有记录？照片也会一起删掉，不能恢复。")) return;
+    if (!(await cuteConfirm("要清空所有记录吗？<br>照片也会一起删掉，<b>不能恢复</b>哦…", "(ノД`)・゜・。"))) return;
     if (state.persist) {
       for (const m of state.mem) {
         if (m.photoId) await Store.delPhoto(m.photoId).catch(() => {});
@@ -2144,14 +2189,16 @@ $("#main").addEventListener("click", (e) => {
   const id = del.dataset.del;
   const m = state.mem.find((x) => x.id === id);
   if (!m) return;
-  if (!confirm("删掉这条？")) return;
-  m.deleted = true;
-  m.dirty = 1;
-  m.updatedAt = Date.now();
-  if (state.persist) Store.putMem(m).catch(() => {});
-  renderAll();
-  toast("已删除");
-  if (window.Sync && Sync.ready()) Sync.pushSoon();
+  cuteConfirm("这条真的不要了吗？<br>人家会想它的…", "(｡•́︿•̀｡)").then(function (yes) {
+    if (!yes) return;
+    m.deleted = true;
+    m.dirty = 1;
+    m.updatedAt = Date.now();
+    if (state.persist) Store.putMem(m).catch(() => {});
+    renderAll();
+    toast("已删除");
+    if (window.Sync && Sync.ready()) Sync.pushSoon();
+  });
 });
 
 document.addEventListener("keydown", (e) => {
