@@ -888,7 +888,7 @@ const Chain = (function () {
   let W = 0, H = 0, dpr = 1, live = false, raf = 0, lastT = 0;
   const cam = { x: 0, y: 0, zoom: 1 };
   const vel = { x: 0, y: 0 };
-  let drag = null, pinch = null, moved = 0;
+  let drag = null, pinch = null, moved = 0, pinched = false;
   const sprites = {};
 
   const FOCAL = 620, Z0 = 600, GAP = 96, AMP = 170, ZAMP = 90, TOP = 46;
@@ -981,8 +981,25 @@ const Chain = (function () {
   }
 
   function proj(wx, wy, wz) {
-    const s = (FOCAL / (Z0 + wz)) * cam.zoom;
-    return { x: W / 2 + (wx - cam.x) * s, y: TOP + (wy - cam.y) * s, s: s };
+    let s = (FOCAL / (Z0 + wz)) * cam.zoom;
+    if (!isFinite(s) || s <= 0) s = FOCAL / Z0;
+    const x = W / 2 + (wx - cam.x) * s;
+    const y = TOP + (wy - cam.y) * s;
+    return { x: isFinite(x) ? x : W / 2, y: isFinite(y) ? y : TOP, s: s };
+  }
+
+  /* 以手指（或鼠标）位置为锚点缩放，画面不会跑掉 */
+  function zoomAt(z, sx, sy) {
+    if (!isFinite(z)) return;
+    z = Math.max(0.35, Math.min(3.2, z));
+    const k = FOCAL / Z0;
+    const s0 = k * cam.zoom;
+    const wx = cam.x + (sx - W / 2) / s0;
+    const wy = cam.y + (sy - TOP) / s0;
+    cam.zoom = z;
+    const s1 = k * cam.zoom;
+    cam.x = wx - (sx - W / 2) / s1;
+    cam.y = wy - (sy - TOP) / s1;
   }
 
   function draw(now) {
@@ -1198,6 +1215,11 @@ const Chain = (function () {
 
     const up = (e) => {
       cv.classList.remove("grab");
+      if (pinched) {            /* 刚捏合过，别当成点击 */
+        pinched = false;
+        drag = null;
+        return;
+      }
       if (drag) {
         if (moved < 8) {
           const r = cv.getBoundingClientRect();
@@ -1242,22 +1264,34 @@ const Chain = (function () {
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     cv.addEventListener("touchstart", (e) => {
       if (e.touches.length === 2) {
-        pinch = { d: dist(e.touches[0], e.touches[1]), z: cam.zoom };
+        const r = cv.getBoundingClientRect();
+        const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
+        const my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+        pinch = { d: Math.max(1, dist(e.touches[0], e.touches[1])), z: cam.zoom, cx: mx, cy: my };
+        pinched = true;
         drag = null;
       }
     }, { passive: true });
     cv.addEventListener("touchmove", (e) => {
       if (pinch && e.touches.length === 2) {
-        const d = dist(e.touches[0], e.touches[1]);
-        cam.zoom = Math.max(0.45, Math.min(2.6, pinch.z * (d / pinch.d)));
+        const d = Math.max(1, dist(e.touches[0], e.touches[1]));
+        zoomAt(pinch.z * (d / pinch.d), pinch.cx, pinch.cy);
       }
     }, { passive: true });
     cv.addEventListener("touchend", () => { pinch = null; }, { passive: true });
 
     cv.addEventListener("wheel", (e) => {
       e.preventDefault();
-      cam.zoom = Math.max(0.45, Math.min(2.6, cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+      const r = cv.getBoundingClientRect();
+      zoomAt(cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08), e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
+
+    /* 双击回到 1× */
+    cv.addEventListener("dblclick", () => {
+      cam.zoom = 1;
+      cam.x = 0;
+      cam.y = 0;
+    });
   }
 
   return { mount: mount, stop: stop, resume: resume };
@@ -1466,7 +1500,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V26 · 对话</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V27 · 缩放</p>';
 
   pane.innerHTML = html;
 
