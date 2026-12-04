@@ -1295,9 +1295,22 @@ function chainHTML(list) {
   });
   const H = y + 60;
 
-  /* 连线：真实细条，任何内核都认 */
-  const lineCol = document.body.dataset.theme === "night"
-    ? "rgba(246,199,110,.42)" : "rgba(176,124,66,.40)";
+  /* 每个日子的代表色：群里最亮那颗星的颜色 */
+  const night0 = document.body.dataset.theme === "night";
+  const groupCol = (g) => {
+    let best = g.list[0];
+    g.list.forEach((m) => {
+      if ((m.star || 0) > (best.star || 0) ||
+        ((m.star || 0) === (best.star || 0) && (m.bri || 100) > (best.bri || 100))) best = m;
+    });
+    const hue = best.hue == null ? 38 : best.hue;
+    return hslHex(hue, night0 ? 85 : 72, night0 ? 70 : 52);
+  };
+  /* 两星颜色融合：A 色渐隐出发 → 中段交融 → B 色渐隐到达 */
+  const bridge = (ca, cb, a) => {
+    return "linear-gradient(90deg," + hexRgba(ca, 0) + " 0%," + hexRgba(ca, a) + " 22%," +
+      hexRgba(cb, a) + " 78%," + hexRgba(cb, 0) + " 100%)";
+  };
   let inner = "";
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i];
@@ -1305,7 +1318,8 @@ function chainHTML(list) {
     const len = Math.sqrt(dx * dx + dyv * dyv);
     const ang = Math.atan2(dyv, dx) * 180 / Math.PI;
     inner += '<div class="line3" style="left:' + a.ax.toFixed(1) + "px;top:" + a.ay +
-      "px;width:" + len.toFixed(1) + "px;background:" + lineCol +
+      "px;width:" + len.toFixed(1) + "px;height:2.5px;background:" +
+      bridge(groupCol(a.g), groupCol(b.g), night0 ? 0.55 : 0.5) +
       ";transform:rotate(" + ang.toFixed(1) + 'deg)"></div>';
   }
 
@@ -1322,8 +1336,10 @@ function chainHTML(list) {
         const sdx = sx - p.ax, sdy = sy - p.ay;
         const slen = Math.sqrt(sdx * sdx + sdy * sdy);
         const sang = Math.atan2(sdy, sdx) * 180 / Math.PI;
+        const childCol = hslHex(m.hue == null ? 38 : m.hue, night0 ? 85 : 72, night0 ? 70 : 52);
         inner += '<div class="line3" style="left:' + p.ax.toFixed(1) + "px;top:" + p.ay +
-          "px;width:" + slen.toFixed(1) + "px;height:1px;background:" + lineCol.replace(".42", ".25").replace(".40", ".25") +
+          "px;width:" + slen.toFixed(1) + "px;height:1px;background:" +
+          bridge(groupCol(p.g), childCol, 0.3) +
           ";transform:rotate(" + sang.toFixed(1) + 'deg)"></div>';
       }
       const lv = Math.min(2, m.star || 0);
@@ -1763,7 +1779,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">…</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V53 · 收尾</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V54 · 融</p>';
 
   pane.innerHTML = html;
 
