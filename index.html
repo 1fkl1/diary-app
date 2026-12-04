@@ -1069,10 +1069,42 @@ const Chain = (function () {
 
   function draw(now) {
     if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    /* 用画布真实像素 / 逻辑尺寸 做变换，任何情况下都不会拉伸变形 */
+    const kx = cv.width / Math.max(1, W);
+    const ky = cv.height / Math.max(1, H);
+    ctx.setTransform(kx, 0, 0, ky, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
     const night = document.body.dataset.theme === "night";
+
+    /* 背景星尘：跟着镜头 0.3 倍速移动，拖动永远有反馈 */
+    ctx.save();
+    for (let i = 0; i < 46; i++) {
+      const wx = ((i * 137.5) % 700) - 350;
+      const wy = ((i * 211.7) % 2400) - 200;
+      const px2 = W / 2 + (wx - cam.x * 0.3) * 0.9;
+      const py2 = ((wy - cam.y * 0.3) % (H + 80) + H + 80) % (H + 80) - 40;
+      const tw2 = 0.5 + 0.5 * Math.sin(now / 900 + i);
+      ctx.globalAlpha = (night ? 0.30 : 0.16) * tw2;
+      ctx.fillStyle = night ? "#fff" : "rgba(150,110,120,1)";
+      ctx.beginPath();
+      ctx.arc(px2, py2, i % 7 === 0 ? 1.6 : 1, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+    /* 星星太少时给一句提示 */
+    if (nodes.length && nodes.length < 3) {
+      ctx.globalAlpha = 0.5;
+      ctx.font = "400 12px -apple-system,'PingFang SC',sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = night ? "rgba(255,244,226,.6)" : "rgba(58,44,52,.45)";
+      ctx.fillText("现在只有 " + nodes.length + " 颗星", W / 2, H - 56);
+      ctx.fillText("多记几天，它们会连成一条链", W / 2, H - 38);
+      ctx.textAlign = "left";
+      ctx.globalAlpha = 1;
+    }
 
     aShot = anchors.map((a) => {
       const p = proj(a.wx, a.wy, a.wz);
@@ -1154,7 +1186,8 @@ const Chain = (function () {
       const alpha = Math.min(1, 0.45 + 0.55 * p.s) * tw;
 
       ctx.globalAlpha = alpha;
-      const R = r * (n.lv === 2 ? 6.2 : n.lv === 1 ? 5.0 : 3.6);
+      let R = r * (n.lv === 2 ? 3.4 : n.lv === 1 ? 2.8 : 2.2);
+      if (R > 56) R = 56;   /* 光晕封顶，别糊满屏 */
       ctx.drawImage(sprite(n.hue), p.x - R, p.y - R, R * 2, R * 2);
 
       ctx.globalAlpha = Math.min(1, alpha + 0.1);
@@ -1643,7 +1676,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V31 · 颜文字</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V32 · 不糊屏</p>';
 
   pane.innerHTML = html;
 
