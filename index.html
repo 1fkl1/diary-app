@@ -1562,7 +1562,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V42 · 好点</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V43 · 删干净</p>';
 
   pane.innerHTML = html;
 
@@ -1956,19 +1956,24 @@ function openSettings() {
 
   $("#stClear").onclick = async () => {
     if (!(await cuteConfirm("要清空所有记录吗？<br>照片也会一起删掉，<b>不能恢复</b>哦…", "(ノД`)・゜・。"))) return;
-    if (state.persist) {
-      for (const m of state.mem) {
-        if (m.photoId) await Store.delPhoto(m.photoId).catch(() => {});
-        await Store.delMem(m.id).catch(() => {});
+    const all = state.mem.slice();
+    for (const m of all) {
+      m.deleted = true;
+      m.dirty = 1;
+      m.updatedAt = Date.now();
+      if (state.persist && m.photoId) {
+        Store.delPhoto(m.photoId).catch(() => {});
+        m.photoId = null;
       }
+      if (state.persist) Store.putMem(m).catch(() => {});
     }
-    state.mem = [];
     state.answers = {};
     state.todos = [];
     saveMeta();
     closeSheet();
     renderAll();
-    toast("已清空");
+    toast("已清空，正在同步到云端");
+    if (window.Sync && Sync.pushSoon) Sync.pushSoon();
   };
 
   $("#shX").onclick = closeSheet;
@@ -2322,7 +2327,7 @@ const Sync = (function () {
       }
     }
     for (const m of dirty) {
-      if (m.photoId && !m.photoPath) {
+      if (!m.deleted && m.photoId && !m.photoPath) {
         try { await uploadPhoto(m); } catch (e) { lastErr = "照片上传失败：" + e.message; }
       }
     }
@@ -2350,6 +2355,7 @@ const Sync = (function () {
     rows.forEach((r) => {
       const rt = r.updatedAt || 0;
       let m = state.mem.find((x) => x.id === r.id);
+      if (!m && r.deleted) return;   /* 云上已删的，不再拉回来 */
       if (!m) {
         m = Object.assign({}, r, { dirty: 0 });
         state.mem.push(m);
