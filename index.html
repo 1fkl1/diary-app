@@ -1654,7 +1654,7 @@ function renderDays() {
   html += '<button class="rowbtn" id="btnImport"><span class="t">⬆ 导入备份</span><span class="d">从文件恢复</span></button>';
   html += '<button class="rowbtn" id="btnRandom"><span class="t">🎲 随机回忆</span><span class="d">抽一条以前的记录</span></button>';
   html += '<button class="rowbtn" id="btnSync"><span class="t">☁ 云同步</span><span class="d" id="syncState">未设置</span></button>';
-  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V46 · 夜话</p>';
+  html += '<p style="text-align:center;font-size:9.5px;letter-spacing:.18em;color:rgba(var(--ink),.20);margin:20px 0 0">V47 · 防抹</p>';
 
   pane.innerHTML = html;
 
@@ -2290,7 +2290,7 @@ const Sync = (function () {
     const res = await fetch(api(path) + "?ref=" + cfg.branch + "&t=" + Date.now(), { headers: H() });
     if (res.status === 404) return null;
     if (!res.ok) {
-      if (res.status === 409) return null;
+      if (res.status === 409) throw new Error("CONFLICT");
       throw new Error(await errText(res));
     }
     const d = await res.json();
@@ -2319,16 +2319,17 @@ const Sync = (function () {
 
   async function readJSON(path) {
     const f = await ghGet(path);
-    if (!f) return { data: null, sha: null };
+    if (!f) return { data: null, sha: null, missing: true };
     let data = null;
     try { data = JSON.parse(b64dec(f.content)); } catch (e) { data = null; }
-    return { data: data, sha: f.sha };
+    return { data: data, sha: f.sha, missing: false };
   }
 
   async function mutateJSON(path, fn) {
     let lastE = null;
     for (let i = 0; i < 4; i++) {
-      const { data, sha } = await readJSON(path);
+      const { data, sha, missing } = await readJSON(path);
+      if (!missing && data === null) throw new Error("PARSE_FAIL");
       const base = Array.isArray(data) ? data : (data || {});
       const out = fn(base);
       try {
@@ -2405,7 +2406,8 @@ const Sync = (function () {
       }
     }
     await mutateJSON("data/memories.json", (arr) => {
-      const list = Array.isArray(arr) ? arr : [];
+      if (!Array.isArray(arr)) throw new Error("BASE_NOT_ARRAY");
+      const list = arr;
       dirty.forEach((m) => {
         const row = toRow(m);
         const i = list.findIndex((x) => x.id === m.id);
